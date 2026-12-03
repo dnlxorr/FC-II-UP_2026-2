@@ -1,0 +1,744 @@
+% =====================================================================
+%  Informe: Magnetizacion de equilibrio en la red de Kagome (111) del
+%  Mn3NiN mediante sobrerelajacion sucesiva (SOR)
+%  Compilar con:  pdflatex informe_SOR_Mn3NiN.tex  (dos veces)
+%  Las figuras se leen de la carpeta  figuras/  (copiadas desde
+%  resultados_sor_kagome/ al ejecutar kagome_sor.py).
+% =====================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+% Idioma: babel-spanish si esta instalado; si no, se usa el modo "locale" de babel
+\IfFileExists{spanish.ldf}{%
+  \usepackage[spanish]{babel}%
+  \AtBeginDocument{\ifdefined\spanishdecimal\spanishdecimal{.}\fi}% punto decimal en modo matematico
+}{%
+  \usepackage[english]{babel}\babelprovide[import,main]{spanish}%
+}
+\AtBeginDocument{\renewcommand{\tablename}{Tabla}\renewcommand{\contentsname}{Contenido}}
+\usepackage[a4paper,margin=2.4cm,headheight=22pt]{geometry}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% ---------------------------------------------------------------------
+%  Paleta (cambiar aqui los colores si se requiere otra paleta)
+% ---------------------------------------------------------------------
+\definecolor{UPprimario}{HTML}{8C1D2C}   % color principal (titulos, cajas)
+\definecolor{UPgris}{HTML}{5A5A5A}       % texto secundario
+\definecolor{UPclaro}{HTML}{F7EEEF}      % fondo de cajas
+\definecolor{UPgrisclaro}{HTML}{F2F2F2}  % fondo de notas
+\definecolor{UPazul}{HTML}{257DE0}
+
+% ---------------------------------------------------------------------
+%  Encabezado y pie
+% ---------------------------------------------------------------------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\color{UPprimario}\textbf{Universidad de Pamplona} \color{UPgris}$\cdot$ Facultad de Ciencias B\'asicas}
+\rhead{\small\color{UPgris}F\'isica Computacional II}
+\lfoot{\small\color{UPgris}SOR en Mn$_3$NiN (111)}
+\rfoot{\small\color{UPgris}P\'agina \thepage}
+\renewcommand{\headrulewidth}{0.8pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{UPprimario}\leaders\hrule height \headrulewidth\hfill}}
+\renewcommand{\footrulewidth}{0.3pt}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{UPgris}\leaders\hrule height \footrulewidth\hfill}}
+
+\titleformat{\section}{\Large\bfseries\color{UPprimario}}{\thesection}{0.7em}{}[\vspace{-0.4em}{\color{UPprimario}\titlerule[0.6pt]}]
+\titleformat{\subsection}{\large\bfseries\color{UPprimario}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{UPgris}}{\thesubsubsection}{0.6em}{}
+\captionsetup{font=small,labelfont={bf,color=UPprimario}}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+
+% ---------------------------------------------------------------------
+%  Cajas
+% ---------------------------------------------------------------------
+\newtcolorbox{definicion}[1]{enhanced,breakable,colback=UPclaro,colframe=UPprimario,
+  fonttitle=\bfseries,title={#1},boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newtcolorbox{resultado}[1]{enhanced,breakable,colback=white,colframe=UPprimario,
+  fonttitle=\bfseries,title={#1},boxrule=0.9pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+\newtcolorbox{nota}[1]{enhanced,breakable,colback=UPgrisclaro,colframe=UPgris,
+  fonttitle=\bfseries,title={#1},boxrule=0.5pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt}
+
+% ---------------------------------------------------------------------
+%  Listados de codigo
+% ---------------------------------------------------------------------
+\lstdefinestyle{py}{language=Python,basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{UPprimario}\bfseries,commentstyle=\color{UPgris}\itshape,
+  stringstyle=\color{UPazul},showstringspaces=false,frame=single,
+  rulecolor=\color{UPprimario},backgroundcolor=\color{UPgrisclaro},
+  breaklines=true,columns=fullflexible,xleftmargin=2pt,xrightmargin=2pt,
+  literate={á}{{a}}1 {é}{{e}}1 {í}{{i}}1 {ó}{{o}}1 {ú}{{u}}1 {ñ}{{n}}1}
+\lstset{style=py}
+
+% ---------------------------------------------------------------------
+%  Macros
+% ---------------------------------------------------------------------
+\newcommand{\vm}{\bm{m}}
+\newcommand{\vS}{\bm{S}}
+\newcommand{\vH}{\bm{H}}
+\newcommand{\Heff}{\bm{H}_{\mathrm{eff}}}
+\newcommand{\Heffi}{\bm{H}_{\mathrm{eff},i}}
+\newcommand{\Hext}{\bm{H}_{\mathrm{ext}}}
+\newcommand{\TN}{T_{\mathrm{N}}}
+\newcommand{\mbar}{\bar m}
+\newcommand{\wopt}{\omega_{\mathrm{opt}}}
+\newcommand{\Lang}{\mathcal{L}}
+\newcommand{\mean}[1]{\left\langle #1 \right\rangle}
+
+\begin{document}
+
+% =====================================================================
+%  PORTADA / TITULO
+% =====================================================================
+\begin{tcolorbox}[enhanced,colback=UPprimario,colframe=UPprimario,coltext=white,
+  arc=3pt,boxrule=0pt,left=14pt,right=14pt,top=12pt,bottom=12pt]
+  {\large\bfseries UNIVERSIDAD DE PAMPLONA}\\[2pt]
+  {\small Facultad de Ciencias B\'asicas \quad$\cdot$\quad Programa de F\'isica}\\[10pt]
+  {\Large\bfseries Magnetizaci\'on de equilibrio en la monocapa de Kagome (111)\\ del Mn$_3$NiN mediante sobrerelajaci\'on sucesiva (SOR)}\\[8pt]
+  {\small Actividad computacional \quad$\cdot$\quad F\'isica Computacional II}
+\end{tcolorbox}
+
+\vspace{4pt}
+\begin{tabular}{@{}ll}
+\textbf{Autor:} & Cristian Vargas\\
+\textbf{Fecha:} & 2 de diciembre de 2026\\
+\textbf{C\'odigo:} & \texttt{kagome\_sor.py} (se entrega junto a este informe)
+\end{tabular}
+
+\vspace{6pt}
+\begin{resultado}{Resumen}
+Se resuelven las ecuaciones autoconsistentes de campo medio cl\'asico para los momentos magn\'eticos del Mn en una capa del plano (111) de la antiperovskita Mn$_3$NiN, que forman una red de Kagome con frustraci\'on geom\'etrica. Las ecuaciones, no lineales, se iteran con el m\'etodo de sobrerelajaci\'on sucesiva (SOR) sobre una supercelda de $6\times6$ celdas ($N=108$ sitios) con condiciones peri\'odicas. Se explica la teor\'ia desde cero (cristal, red de Kagome, intercambio, frustraci\'on, campo medio, funci\'on de Langevin y m\'etodos iterativos), se deducen resultados anal\'iticos que sirven de verificaci\'on (temperatura de N\'eel de campo medio $\TN=2J/3$, susceptibilidad $\chi=1/(6J)$ en la fase ordenada y $\chi=1/(3T+4J)$ en la fase param\'agnetica) y se comparan con los experimentos num\'ericos del taller: optimizaci\'on de $\omega$, verificaci\'on del estado de $120^\circ$, curva $\mbar(T)$ y respuesta a un campo externo.
+
+Resultados principales: el par\'ametro \'optimo a $T=0.5$ es $\wopt=1.8$ (media de 10 semillas), pero deja de ser estable para $\omega\gtrsim1.9$; la temperatura de N\'eel estimada es $0.669$ frente al valor anal\'itico $0.667$; arrancando de una condici\'on ordenada el estado converge al de $120^\circ$ con $\mbar=0.599839$, id\'entico al valor te\'orico, mientras que con arranque aleatorio el m\'etodo cae en puntos fijos metaestables con defectos ($\mbar\approx0.58$).
+\end{resultado}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Introducci\'on y objetivos}
+% =====================================================================
+El Mn$_3$NiN es un compuesto cuyo magnetismo no es el de un im\'an corriente: los momentos magn\'eticos de los \'atomos de manganeso no apuntan todos en la misma direcci\'on ni se cancelan por parejas, sino que se organizan en un patr\'on \emph{no colineal} en el que tres momentos vecinos forman \'angulos de $120^\circ$. La causa es un fen\'omeno llamado \emph{frustraci\'on geom\'etrica}, que se explica en la Secci\'on~\ref{sec:fisica}.
+
+La actividad pide, en concreto:
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
+  \item Construir la red de Kagome del plano (111) con condiciones de frontera peri\'odicas y la lista de los 4 primeros vecinos de cada sitio (Parte~A).
+  \item Implementar el m\'etodo SOR para las ecuaciones autoconsistentes de campo medio (Parte~B).
+  \item Hacer cuatro experimentos num\'ericos (Parte~C): optimizar $\omega$; verificar el estado magn\'etico ($\mathbf M\approx0$, \'angulos de $120^\circ$, mapa vectorial); obtener $\mbar(T)$ y estimar $\TN$; y estudiar la respuesta a un campo externo.
+  \item Responder tres preguntas de discusi\'on.
+\end{enumerate}
+
+El informe est\'a organizado as\'i: la Secci\'on~\ref{sec:fisica} presenta el sistema f\'isico desde cero; la Secci\'on~\ref{sec:mf} deduce la teor\'ia de campo medio y varios resultados anal\'iticos que luego se usan como control; la Secci\'on~\ref{sec:metodo} explica el m\'etodo num\'erico y su an\'alisis de convergencia; la Secci\'on~\ref{sec:impl} describe c\'omo se implement\'o; las Secciones~\ref{sec:res} y~\ref{sec:disc} presentan resultados y discusi\'on; y la Secci\'on~\ref{sec:concl} resume las conclusiones.
+
+\begin{nota}{Convenciones de notaci\'on}
+Se usan unidades reducidas $k_B=1$, $\mu=1$ y $J=1$ (la temperatura se mide en unidades de $J/k_B$). Los vectores se escriben en negrita. $\vS_i$ es el momento (``esp\'in'') cl\'asico del sitio $i$, un vector unitario; $\vm_i=\mean{\vS_i}$ es su promedio t\'ermico (la ``magnetizaci\'on local adimensional'' del enunciado), con $|\vm_i|\le1$. \textbf{Justificaci\'on de las unidades reducidas:} fijar $k_B=\mu=1$ solo cambia la escala en la que se miden la energ\'ia, el campo y la temperatura (igual que medir distancias en radios de Bohr); no altera la f\'isica y evita arrastrar constantes. El resultado general se recupera multiplicando por $J/k_B$ la temperatura y por $J/\mu$ el campo.
+\end{nota}
+
+% =====================================================================
+\section{Fundamentos f\'isicos desde cero}\label{sec:fisica}
+% =====================================================================
+
+\subsection{Cristal, red y celda unitaria}
+Un \textbf{cristal} es un s\'olido cuyos \'atomos se repiten peri\'odicamente en el espacio, como las baldosas de un piso. El bloque m\'inimo que, repetido, reconstruye todo el cristal se llama \textbf{celda unitaria}. La repetici\'on se describe con \textbf{vectores base}: en dos dimensiones, con $\bm a_1$ y $\bm a_2$, la posici\'on de cada celda es
+\begin{equation}
+  \bm R = n_1\bm a_1 + n_2\bm a_2,\qquad n_1,n_2\in\mathbb Z.
+\end{equation}
+Dentro de una celda puede haber varios \'atomos (una \textbf{base}), situados en posiciones $\bm r_s$ relativas al origen de la celda; el \'atomo $s$ de la celda $(n_1,n_2)$ est\'a en $\bm R+\bm r_s$.
+
+\subsection{El Mn$_3$NiN y el plano (111)}
+El Mn$_3$NiN cristaliza en una estructura \textbf{antiperovskita c\'ubica}: en la descripci\'on est\'andar, el Ni ocupa los v\'ertices del cubo, el N el centro y el Mn los centros de las caras. Los \'unicos \'atomos que importan para el magnetismo en este modelo son los de Mn.
+
+Los \textbf{\'indices de Miller} $(hkl)$ nombran planos dentro del cubo. El plano $(111)$ es el que corta los tres ejes a la misma distancia, es decir, el perpendicular a la diagonal que une dos v\'ertices opuestos. Si se aisla una capa del cristal paralela a ese plano, los \'atomos de Mn forman una red de tri\'angulos que comparten v\'ertices: la \textbf{red de Kagome} (palabra japonesa para un trenzado de bamb\'u).
+
+\subsection{La red de Kagome}\label{sec:kagome}
+La red de Kagome es una red triangular \emph{decorada}: los vectores base son los de una red triangular,
+\begin{equation}
+  \bm a_1=(1,0),\qquad \bm a_2=\left(\tfrac12,\tfrac{\sqrt3}{2}\right),
+\end{equation}
+(de igual longitud y a $60^\circ$ entre s\'i) y cada celda contiene \textbf{tres} \'atomos, las subredes A, B y C:
+\begin{equation}
+  \bm r_A=(0,0),\qquad \bm r_B=\tfrac12\bm a_1,\qquad \bm r_C=\tfrac12\bm a_2 .
+\end{equation}
+Los tres \'atomos de una celda forman un tri\'angulo equil\'atero de lado $1/2$ (``tri\'angulo hacia arriba''). Entre celdas vecinas aparece otro tri\'angulo (``hacia abajo'') formado por $B(n_1,n_2)$, $A(n_1+1,n_2)$ y $C(n_1+1,n_2-1)$. Cada \'atomo pertenece exactamente a \textbf{dos} tri\'angulos, uno de cada tipo, y en cada uno tiene dos vecinos; por eso tiene \textbf{4 primeros vecinos}. Para una supercelda de $L\times L$ celdas:
+\begin{equation}
+  N=3L^2\ \text{sitios},\qquad N_\triangle=2L^2=\tfrac{2}{3}N\ \text{tri\'angulos},\qquad N_{\text{enlaces}}=\tfrac{4N}{2}=2N=3N_\triangle .
+\end{equation}
+La \'ultima igualdad dice algo importante: cada enlace entre primeros vecinos pertenece a \emph{un solo} tri\'angulo (hay $3$ enlaces por tri\'angulo). Esa propiedad se usa en la Secci\'on~\ref{sec:frustracion}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\textwidth]{figuras/fig_red_kagome.png}
+  \caption{Supercelda de $6\times6$ celdas de la red de Kagome ($N=108$). Los colores indican la subred; la l\'inea discontinua es una celda unitaria y las flechas, los vectores base.}
+  \label{fig:red}
+\end{figure}
+
+\subsection{Momento magn\'etico y tipos de orden}
+Cada \'atomo de Mn se comporta como un im\'an diminuto, su \textbf{momento magn\'etico}, que se representa con un vector. Las propiedades magn\'eticas del material dependen de c\'omo se orientan esos vectores:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item \textbf{Ferromagneto:} todos apuntan igual; hay un im\'an neto (como el hierro).
+  \item \textbf{Antiferromagneto:} los vecinos apuntan en sentidos opuestos y se cancelan; no hay im\'an neto, pero s\'i orden.
+  \item \textbf{Paramagneto:} la agitaci\'on t\'ermica los orienta al azar; sin orden ni im\'an neto (salvo que se aplique un campo).
+\end{itemize}
+
+\subsection{Interacci\'on de intercambio y modelo cl\'asico}
+Dos momentos vecinos interact\'uan por el \textbf{intercambio}, un efecto de origen cu\'antico (principio de Pauli m\'as repulsi\'on el\'ectrica) cuyo efecto neto se resume en una energ\'ia proporcional al producto escalar de los momentos. Con espines cl\'asicos unitarios,
+\begin{equation}
+  \mathcal H=J\sum_{\langle ij\rangle}\vS_i\cdot\vS_j-\Hext\cdot\sum_i\vS_i ,
+  \label{eq:H}
+\end{equation}
+donde $\langle ij\rangle$ denota cada par de primeros vecinos (contado una vez) y $\Hext$ es un campo externo. Como $\vS_i\cdot\vS_j=\cos\theta_{ij}$:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item si $J<0$, la energ\'ia es m\'inima con $\theta_{ij}=0$ (ferromagnetismo);
+  \item si $J>0$ (el caso del Mn$_3$NiN), es m\'inima con $\theta_{ij}=180^\circ$ (antiferromagnetismo).
+\end{itemize}
+\textbf{Justificaci\'on del modelo:} tratar el momento del Mn como un vector cl\'asico de m\'odulo fijo es una simplificaci\'on razonable cuando el esp\'in es grande o cuando interesa el comportamiento colectivo a temperatura finita; se pierde la cuantizaci\'on del esp\'in (efectos importantes a $T\to0$) y la anisotrop\'ia magn\'etica real del compuesto.
+
+\subsection{Frustraci\'on geom\'etrica y el estado de $120^\circ$}\label{sec:frustracion}
+En un tri\'angulo los tres \'atomos son vecinos entre s\'i. Con $J>0$ cada par quiere ser antiparalelo, pero eso es imposible para los tres a la vez: si $\vS_A=-\vS_B$ y $\vS_B=-\vS_C$, entonces $\vS_C=+\vS_A$. Esa imposibilidad es la \textbf{frustraci\'on}. La pregunta es cu\'al es el mejor compromiso, y se responde con exactitud as\'i.
+
+Para un tri\'angulo con suma $\vS_\triangle=\vS_a+\vS_b+\vS_c$ y espines unitarios,
+\begin{equation}
+  |\vS_\triangle|^2=3+2\,(\vS_a\!\cdot\!\vS_b+\vS_b\!\cdot\!\vS_c+\vS_c\!\cdot\!\vS_a)
+  \;\Longrightarrow\;
+  E_\triangle=J(\vS_a\!\cdot\!\vS_b+\vS_b\!\cdot\!\vS_c+\vS_c\!\cdot\!\vS_a)=\frac J2\left(|\vS_\triangle|^2-3\right).
+\end{equation}
+\textbf{De d\'onde sale:} se desarrolla el cuadrado de la suma; los tres t\'erminos cuadr\'aticos valen $1$ cada uno (espines unitarios) y los cruzados son exactamente los tres productos escalares de la energ\'ia. Como cada enlace pertenece a un solo tri\'angulo (Secci\'on~\ref{sec:kagome}), la energ\'ia de intercambio total es la suma sobre tri\'angulos:
+\begin{equation}
+  \mathcal H_{\mathrm{ex}}=\frac J2\sum_\triangle|\vS_\triangle|^2-\frac{3J}{2}N_\triangle
+  =\frac J2\sum_\triangle|\vS_\triangle|^2-JN .
+  \label{eq:Etri}
+\end{equation}
+Con $J>0$ y $|\vS_\triangle|^2\ge0$, la energ\'ia m\'inima se alcanza cuando \textbf{todos los tri\'angulos suman cero}, $\vS_\triangle=\bm 0$. Y tres vectores unitarios que suman cero forman necesariamente $120^\circ$: si $\vS_a+\vS_b=-\vS_c$, entonces $|\vS_a+\vS_b|^2=2+2\cos\theta_{ab}=1$, o sea $\cos\theta_{ab}=-\tfrac12$ y $\theta_{ab}=120^\circ$ (lo mismo para los otros pares). Esa es la raz\'on del estado antiferromagn\'etico \textbf{no colineal} de $120^\circ$.
+
+\begin{nota}{Consecuencia importante: degeneraci\'on}
+La condici\'on ``todos los tri\'angulos suman cero'' no fija una \'unica configuraci\'on. En la red de Kagome existen muchos estados que la cumplen: el patr\'on $\mathbf q=0$ (cada subred apunta siempre en la misma direcci\'on), el patr\'on $\sqrt3\times\sqrt3$, y una cantidad macrosc\'opica de otros (dominios, ``espaguetis'', rotaciones globales). Esta degeneraci\'on es una firma de la frustraci\'on y explica varias observaciones num\'ericas (Secci\'on~\ref{sec:res}). En la Secci\'on~\ref{sec:lineal} se ver\'a que corresponde a una \emph{banda plana} del espectro de la red.
+\end{nota}
+
+\subsection{Por qu\'e importa la temperatura}
+Los \'atomos vibran y los momentos fluct\'uan: la \textbf{energ\'ia} favorece el orden y la \textbf{agitaci\'on t\'ermica} lo destruye. A baja temperatura gana el orden; a alta, el desorden. Existe una \textbf{temperatura de N\'eel} $\TN$ por debajo de la cual el antiferromagneto se ordena. Cuantitativamente, un estado de energ\'ia $E$ tiene probabilidad proporcional al factor de Boltzmann $e^{-E/k_BT}$.
+
+% =====================================================================
+\section{Teor\'ia de campo medio}\label{sec:mf}
+% =====================================================================
+
+\subsection{El problema de muchos cuerpos y la aproximaci\'on}
+Calcular el promedio t\'ermico exacto de $\mathcal H$ en la ecuaci\'on~\eqref{eq:H} exige sumar sobre todas las orientaciones de los $N$ espines a la vez, porque la orientaci\'on de uno depende de las de sus vecinos, que dependen de las suyas: es un problema de muchos cuerpos sin soluci\'on cerrada. La \textbf{aproximaci\'on de campo medio} lo simplifica reemplazando las fluctuaciones de los vecinos por su valor promedio.
+
+\textbf{Deducci\'on.} Se escribe cada espín como su promedio m\'as una fluctuaci\'on, $\vS_j=\vm_j+\delta\vS_j$ con $\vm_j=\mean{\vS_j}$. Entonces
+\begin{equation}
+  \vS_i\!\cdot\!\vS_j=\vm_i\!\cdot\!\vS_j+\vS_i\!\cdot\!\vm_j-\vm_i\!\cdot\!\vm_j+\delta\vS_i\!\cdot\!\delta\vS_j .
+\end{equation}
+La aproximaci\'on consiste en \textbf{despreciar el \'ultimo t\'ermino}, el producto de las fluctuaciones de dos espines vecinos (las \emph{correlaciones}). Lo que queda es lineal en cada espín; el t\'ermino $-\vm_i\!\cdot\!\vm_j$ es una constante que no afecta las probabilidades. El \'unico t\'ermino de la energ\'ia que contiene al espín $i$ es entonces
+\begin{equation}
+  -\vS_i\cdot\Heffi,\qquad
+  \boxed{\ \Heffi=-J\sum_{j\in NN(i)}\vm_j+\Hext\ }
+  \label{eq:Heff}
+\end{equation}
+que tiene la forma de un espín en un campo magn\'etico efectivo: los vecinos act\'uan como un campo. As\'i el problema de $N$ cuerpos se convierte en $N$ problemas de un solo espín.
+
+\textbf{Qu\'e se pierde y cu\'ando es razonable.} Se ignora que si un vecino fluct\'ua hacia un lado, eso influye en el espín $i$. La aproximaci\'on es buena cuando cada sitio tiene muchos vecinos o la dimensi\'on es alta, porque entonces las fluctuaciones individuales se promedian. En una red 2D con solo 4 vecinos y frustraci\'on es m\'as grosera: tiende a \textbf{sobreestimar} la temperatura de orden y no describe las fluctuaciones cr\'iticas.
+
+\subsection{Un espín en un campo: la funci\'on de Langevin}
+Un espín unitario que puede apuntar en cualquier direcci\'on de la esfera, en un campo $\vH$ a temperatura $T$, tiene energ\'ia $-\vH\cdot\vS$ y, por Boltzmann, probabilidad proporcional a $e^{\vH\cdot\vS/T}$. Con $x=|\vH|/T$ y $u=\cos\theta$ (\'angulo respecto al campo), la funci\'on de partici\'on es
+\begin{equation}
+  Z(x)=\int_0^{2\pi}\!\!d\varphi\int_0^\pi\!\sin\theta\,d\theta\,e^{x\cos\theta}=2\pi\int_{-1}^{1}e^{xu}\,du=\frac{4\pi\sinh x}{x}.
+\end{equation}
+El promedio de $\cos\theta$ es la derivada logar\'itmica:
+\begin{equation}
+  \mean{\cos\theta}=\frac{d\ln Z}{dx}=\frac{d}{dx}\left[\ln\sinh x-\ln x\right]=\coth x-\frac1x\equiv\Lang(x).
+\end{equation}
+Por simetr\'ia, las componentes perpendiculares al campo se promedian a cero, as\'i que
+\begin{equation}
+  \boxed{\ \vm=\Lang\!\left(\frac{|\vH|}{T}\right)\frac{\vH}{|\vH|},\qquad \Lang(x)=\coth x-\frac1x\ }
+  \label{eq:langevin}
+\end{equation}
+Casos l\'imite, que sirven para comprobar el sentido f\'isico:
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item $T\to0$ ($x\to\infty$): $\Lang\to1$; sin agitaci\'on, el espín se alinea por completo con el campo.
+  \item $T\to\infty$ ($x\to0$): $\Lang(x)=\dfrac x3-\dfrac{x^3}{45}+\cdots\to0$; la agitaci\'on domina y el promedio se anula.
+\end{itemize}
+Este desarrollo en serie justifica la l\'inea \texttt{if x < 1e-6: return x/3.0} del c\'odigo. Para $x$ muy peque\~no, $\coth x$ y $1/x$ son enormes y casi iguales, de modo que su resta pierde cifras significativas (o da $0/0$ si $x=0$). Truncar la serie en el primer t\'ermino comete un error relativo del orden de $x^2/15\sim10^{-13}$ cuando $x<10^{-6}$, muy por debajo de la tolerancia usada.
+
+\subsection{Ecuaciones autoconsistentes}
+Combinando~\eqref{eq:Heff} y~\eqref{eq:langevin}:
+\begin{equation}
+  \boxed{\ \vm_i=\Lang\!\left(\frac{|\Heffi|}{T}\right)\frac{\Heffi}{|\Heffi|},\qquad
+  \Heffi=-J\sum_{j\in NN(i)}\vm_j+\Hext\ }
+  \label{eq:auto}
+\end{equation}
+Es un sistema de $N$ ecuaciones vectoriales \emph{acopladas} y \emph{no lineales}: el campo sobre $i$ depende de los $\vm_j$ vecinos, que dependen de sus propios campos, entre ellos $\vm_i$. No tiene soluci\'on cerrada, por lo que se resuelve iterando hasta un \textbf{punto fijo} (secci\'on~\ref{sec:metodo}). Siempre existe la soluci\'on param\'agnetica ($\vm=\bm0$ si $\Hext=\bm0$); la pregunta es cu\'ando aparecen otras, ordenadas.
+
+\subsection{Soluci\'on anal\'itica en el estado de $120^\circ$ y $\TN$}\label{sec:TN}
+Sea $\vS_\triangle=\sum_{i\in\triangle}\vm_i$ la suma de los tres momentos de un tri\'angulo (ahora con los promedios $\vm$). Como cada sitio est\'a en dos tri\'angulos, la suma sobre sus 4 vecinos es $\sum_{j\in NN(i)}\vm_j=(\vS_{\triangle_1}-\vm_i)+(\vS_{\triangle_2}-\vm_i)$, y por tanto
+\begin{equation}
+  \Heffi=-J\left(\vS_{\triangle_1}+\vS_{\triangle_2}\right)+2J\,\vm_i+\Hext .
+  \label{eq:Heff-tri}
+\end{equation}
+\textbf{Sin campo y con todos los tri\'angulos sumando cero}, queda $\Heffi=2J\vm_i$: el campo es paralelo al propio momento. La ecuaci\'on~\eqref{eq:auto} se reduce a una \emph{ecuaci\'on escalar},
+\begin{equation}
+  \boxed{\ m=\Lang\!\left(\frac{2Jm}{T}\right)\ }
+  \label{eq:escalar}
+\end{equation}
+con $m=|\vm_i|$, igual para todos los sitios. Dos consecuencias:
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
+  \item \textbf{Universalidad.} Cualquier configuraci\'on con todos los tri\'angulos de suma nula (cualquier estado de la variedad degenerada) es un punto fijo con el mismo $|\vm_i|=m(T)$. Por eso $\mbar(T)$ no depende de cu\'al de esos estados se alcance.
+  \item \textbf{Temperatura de N\'eel.} Cerca de la transici\'on $m$ es peque\~no y se usa $\Lang(x)\approx x/3-x^3/45$:
+  \begin{equation}
+    m\approx\frac{2Jm}{3T}-\frac{1}{45}\left(\frac{2Jm}{T}\right)^{3}
+    \;\Longrightarrow\;
+    1=\frac{2J}{3T}-\frac{8J^3m^2}{45T^3}.
+  \end{equation}
+  Para $m\to0$ esta condici\'on da $T=2J/3$:
+  \begin{equation}
+    \boxed{\ \TN^{\mathrm{MF}}=\frac{2J}{3}\approx0.667\ }
+  \end{equation}
+  Despejando $m^2$ y expandiendo cerca de $\TN$, $m^2\simeq\tfrac52\,(\TN-T)/J$, es decir $m\propto(\TN-T)^{1/2}$: el exponente cr\'itico de campo medio $\beta=1/2$.
+\end{enumerate}
+
+\subsection{Respuesta a un campo externo}\label{sec:chi}
+\textbf{Fase ordenada.} Si todos los tri\'angulos tienen la misma suma $\vS_\triangle=\bm s$, la ecuaci\'on~\eqref{eq:Heff-tri} da $\Heffi=2J\vm_i-2J\bm s+\Hext$. Eligiendo $\bm s=\Hext/(2J)$ el campo vuelve a ser $2J\vm_i$: se cumple la misma ecuaci\'on escalar~\eqref{eq:escalar} y $|\vm_i|=m(T)$ no cambia con el campo. La magnetizaci\'on neta es $\mathbf M=\tfrac1N\sum_i\vm_i=\tfrac13\bm s$ (cada sitio est\'a en dos tri\'angulos y hay $2N/3$ tri\'angulos), es decir
+\begin{equation}
+  \boxed{\ \chi_{\mathrm{ord}}=\frac{M}{H}=\frac{1}{6J}\quad(T<\TN),\ \text{independiente de }T\ }
+\end{equation}
+mientras $|\bm s|=H/(2J)\le3m(T)$ (con $H=0.2$, esto se cumple salvo a una distancia diminuta de $\TN$). Es tambi\'en el l\'imite cl\'asico exacto a $T\to0$, que se obtiene minimizando la ecuaci\'on~\eqref{eq:Etri} m\'as el t\'ermino de Zeeman tri\'angulo por tri\'angulo ($\vS_\triangle=\Hext/2J$).
+
+\textbf{Fase param\'agnetica.} Para $T>\TN$ y campo peque\~no, $\vm$ es uniforme y peque\~no, $\Heff=\Hext-4J\vm$ (4 vecinos) y $\Lang(x)\approx x/3$:
+\begin{equation}
+  \vm=\frac{\Hext-4J\vm}{3T}\;\Longrightarrow\;\boxed{\ \chi_{\mathrm{para}}=\frac{1}{3T+4J}\ }
+\end{equation}
+Es una ley de Curie--Weiss con temperatura de Weiss negativa $\Theta=-4J/3$. En $T=\TN=2J/3$ ambas expresiones valen $1/(6J)$: la susceptibilidad es continua en la transici\'on.
+
+\subsection{L\'imites del modelo}\label{sec:limites}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Campo medio:} sobreestima $\TN$ y no describe fluctuaciones. Adem\'as, en 2D con simetr\'ia continua el teorema de Mermin--Wagner proh\'ibe el orden de largo alcance a $T>0$ en el modelo \emph{estrictamente} bidimensional; el $\TN^{\mathrm{MF}}$ calculado aqu\'i es una temperatura caracter\'istica del campo medio, no una transici\'on real de una monocapa aislada. En el cristal real intervienen el apilamiento 3D y la anisotrop\'ia.
+  \item \textbf{Langevin con vectores 2D:} la funci\'on de Langevin proviene de espines libres en la esfera (3D), mientras que el c\'odigo evoluciona vectores de 2 componentes. Es consistente porque el campo efectivo permanece en el plano si el estado inicial y $\Hext$ est\'an en el plano, pero el modelo equivale a espines tridimensionales confinados al plano de forma impuesta. Para espines estrictamente planares (modelo XY) el promedio t\'ermico correcto es $I_1(x)/I_0(x)$ (funciones de Bessel modificadas), con $\Lang_{XY}(x)\approx x/2$ y $\TN^{\mathrm{MF}}=J$. La actividad usa Langevin; conviene tenerlo presente al comparar con otros modelos.
+  \item \textbf{Tama\~no finito:} $N=108$ sitios con periodicidad; los resultados cuantitativos cerca de $\TN$ tienen incertidumbre de tama\~no finito.
+\end{itemize}
+
+% =====================================================================
+\section{M\'etodo num\'erico}\label{sec:metodo}
+% =====================================================================
+
+\subsection{Iteraci\'on de punto fijo: Jacobi, Gauss--Seidel y SOR}
+El sistema~\eqref{eq:auto} se escribe $\vm_i=\bm F_i(\{\vm_j\})$, con $\bm F_i$ la composici\'on ``campo efectivo $\to$ Langevin''. Se parte de un estado inicial y se itera hasta que ya no cambie.
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Jacobi:} todos los $\vm_i^{(k+1)}=\bm F_i(\vm^{(k)})$ usan solo valores de la iteraci\'on anterior.
+  \item \textbf{Gauss--Seidel (GS):} al actualizar el sitio $i$ se usan de inmediato los valores ya actualizados en esa misma pasada (sitios $j<i$). Informaci\'on m\'as fresca; normalmente converge m\'as r\'apido. Es lo que hace el c\'odigo, porque \texttt{m[i] = m\_new} modifica el arreglo al instante.
+  \item \textbf{SOR:} se mezcla el valor viejo con el de GS,
+  \begin{equation}
+    \vm_i^{(k+1)}=(1-\omega)\,\vm_i^{(k)}+\omega\,\vm_i^{\mathrm{GS}}
+    =\vm_i^{(k)}+\omega\left(\vm_i^{\mathrm{GS}}-\vm_i^{(k)}\right).
+  \end{equation}
+  La segunda forma muestra que $\vm^{\mathrm{GS}}-\vm^{(k)}$ es el ``paso'' que propone GS y que SOR lo multiplica por $\omega$: $\omega=1$ es GS; $\omega>1$ da un paso m\'as largo (acelera si la iteraci\'on avanza lento pero siempre en la misma direcci\'on); $\omega<1$ da un paso m\'as corto (amortigua si se pasa de largo y oscila).
+\end{itemize}
+El \textbf{criterio de parada} del taller es $\max_i|\vm_i^{(k+1)}-\vm_i^{(k)}|<\varepsilon=10^{-6}$. Es una elecci\'on pr\'actica (``suficientemente quieto''); debe tomarse con cuidado porque, si la iteraci\'on avanza muy despacio ($\rho\to1$ en el an\'alisis lineal de abajo), el error real puede ser mucho mayor que el cambio entre iteraciones consecutivas, aproximadamente $\text{error}\sim\Delta/(1-\rho)$.
+
+\subsection{An\'alisis lineal y convergencia}\label{sec:lineal}
+Cerca de la soluci\'on param\'agnetica $\vm=\bm0$ la funci\'on de Langevin es lineal, $\Lang(x)\approx x/3$, y el paso de GS es
+\begin{equation}
+  \vm_i^{\mathrm{GS}}\approx-\kappa\sum_jA_{ij}\vm_j+\frac{\Hext}{3T},\qquad\kappa=\frac{J}{3T},
+\end{equation}
+con $A$ la \textbf{matriz de adyacencia} de la red ($A_{ij}=1$ si $i,j$ son vecinos, $0$ si no). Es decir, se est\'a resolviendo el sistema lineal $M\vm=\Hext/(3T)$ con $M=I+\kappa A$ (diagonal igual a 1). Separando $A=L_A+U_A$ en sus partes estrictamente triangular inferior y superior (el orden de barrido del c\'odigo es $i=0,\dots,N-1$), SOR se escribe
+\begin{equation}
+  (I+\omega\kappa L_A)\,\vm^{(k+1)}=\left[(1-\omega)I-\omega\kappa U_A\right]\vm^{(k)}+\frac{\omega\,\Hext}{3T},
+  \qquad
+  \mathcal T_\omega=(I+\omega\kappa L_A)^{-1}\left[(1-\omega)I-\omega\kappa U_A\right],
+\end{equation}
+y converge si y solo si el radio espectral $\rho(\mathcal T_\omega)<1$.
+
+\textbf{Estructura de $A$: una identidad que lo explica todo.} Sea $B$ la matriz de incidencia sitios--tri\'angulos ($B_{\triangle i}=1$ si $i\in\triangle$). Cada sitio est\'a en 2 tri\'angulos y cada par de vecinos comparte exactamente 1 tri\'angulo, luego $(B^TB)_{ii}=2$ y $(B^TB)_{ij}=A_{ij}$ para $i\ne j$:
+\begin{equation}
+  A=B^TB-2I\;\Longrightarrow\;A\succeq-2I,\qquad\lambda_{\min}(A)=-2 .
+\end{equation}
+El autovalor $-2$ se alcanza exactamente cuando $B\bm v=\bm0$, es decir, cuando \emph{todos los tri\'angulos suman cero}: esos vectores son los estados de $120^\circ$ de la Secci\'on~\ref{sec:frustracion}. Como $B$ es de $N_\triangle\times N$ y $N_\triangle=\tfrac23N$, su n\'ucleo tiene dimensi\'on $\ge N-N_\triangle=N/3$: una \textbf{banda plana} (autovalor degenerado) con al menos $N/3$ modos. Adem\'as $\lambda_{\max}=4$ (modo uniforme, 4 vecinos). Consecuencias:
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item $M=I+\kappa A$ tiene autovalores en $[1-2\kappa,\,1+4\kappa]$, as\'i que es sim\'etrica definida positiva si y solo si $\kappa<\tfrac12$, es decir $T>2J/3=\TN$. El mismo $\TN$ de la Secci\'on~\ref{sec:TN} aparece ahora como el punto en que la soluci\'on param\'agnetica deja de ser estable.
+  \item Para $M$ sim\'etrica definida positiva con diagonal positiva, el \textbf{teorema de Ostrowski--Reich} garantiza que SOR converge para todo $0<\omega<2$. Por eso en la fase param\'agnetica el l\'imite de estabilidad es $\omega<2$.
+  \item El n\'umero de condici\'on de $M$ es $(1+4\kappa)/(1-2\kappa)$, que diverge cuando $T\to\TN^+$. El radio espectral de cualquier m\'etodo iterativo tiende a 1 y la convergencia se hace arbitrariamente lenta: \textbf{critical slowing down}.
+  \item Para Jacobi, la matriz de iteraci\'on es $-\kappa A$, con autovalores en $[-4\kappa,\,2\kappa]$ y radio espectral $4\kappa=4J/(3T)$. Jacobi solo converge si $T>4J/3$, mucho antes que la inestabilidad f\'isica en $2J/3$; entre ambas oscila. En cambio GS y SOR convergen en todo $T>\TN$.
+\end{enumerate}
+Debajo de $\TN$ la soluci\'on param\'agnetica es inestable (la matriz $M$ es indefinida) y la iteraci\'on se va hacia un estado ordenado; la convergencia final depende entonces de la linealizaci\'on alrededor de ese estado, que ya no es sencilla, y por eso se estudia num\'ericamente.
+
+% =====================================================================
+\section{Implementaci\'on computacional}\label{sec:impl}
+% =====================================================================
+Todo est\'a en un \'unico script, \texttt{kagome\_sor.py} (Python con NumPy y Matplotlib), organizado seg\'un las partes del taller:
+\begin{center}
+\small
+\begin{tabular}{@{}p{4.6cm}p{10.4cm}@{}}
+\toprule
+\textbf{Funci\'on} & \textbf{Qu\'e hace}\\
+\midrule
+\texttt{construir\_kagome(L)} & Parte A: posiciones, subredes, lista de 4 vecinos con periodicidad y lista de tri\'angulos.\\
+\texttt{verificar\_red(...)} & Comprueba que las 4 distancias son $1/2$ (con imagen peri\'odica m\'as cercana) y que la vecindad es sim\'etrica.\\
+\texttt{solve\_sor\_kagome(...)} & Parte B: ciclo SOR del enunciado.\\
+\texttt{jacobi\_kagome(...)} & Jacobi, solo para la comparaci\'on de la Secci\'on~\ref{sec:disc}.\\
+\texttt{magnetizacion\_*, angulo*} & Observables ($\mathbf M$, $\mbar$, \'angulos entre subredes y en tri\'angulos).\\
+\texttt{m\_autoconsistente(T)} & Resuelve la ecuaci\'on escalar~\eqref{eq:escalar} por bisecci\'on (curva te\'orica).\\
+\texttt{main()} & Experimentos C1--C4 (taller) y C5--C7 (extras de an\'alisis).\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Parte A: la red y la lista de vecinos}
+El sitio $s\in\{A,B,C\}=\{0,1,2\}$ de la celda $(n_1,n_2)$ tiene \'indice $i=3\,(n_1L+n_2)+s$, y la periodicidad se implementa con \texttt{\%\,L} en los \'indices de celda. Los vecinos salen de la geometr\'ia de los dos tri\'angulos de la Secci\'on~\ref{sec:kagome}:
+\begin{center}
+\small
+\begin{tabular}{@{}cl@{}}
+\toprule
+Sitio & Cuatro primeros vecinos\\
+\midrule
+$A(n_1,n_2)$ & $B(n_1,n_2),\ C(n_1,n_2),\ B(n_1-1,n_2),\ C(n_1,n_2-1)$\\
+$B(n_1,n_2)$ & $A(n_1,n_2),\ C(n_1,n_2),\ A(n_1+1,n_2),\ C(n_1+1,n_2-1)$\\
+$C(n_1,n_2)$ & $A(n_1,n_2),\ B(n_1,n_2),\ B(n_1-1,n_2+1),\ A(n_1,n_2+1)$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Esas reglas se comprueban, no se asumen: para los $N=108$ sitios, el programa verifica que hay 4 vecinos distintos, que cada uno est\'a a distancia $1/2$ (usando la imagen peri\'odica m\'as cercana, para que los enlaces que atraviesan la frontera tambi\'en se validen) y que si $j$ es vecino de $i$ entonces $i$ es vecino de $j$. Con ello queda confirmado que todos los sitios tienen exactamente 4 vecinos, y se obtienen $72$ tri\'angulos.
+\begin{lstlisting}
+def idx(n1, n2, s):
+    return 3 * ((n1 % L) * L + (n2 % L)) + s      # % L -> frontera periodica
+
+vecinos[idx(n1, n2, A)] = [idx(n1, n2, B), idx(n1, n2, C),
+                           idx(n1 - 1, n2, B), idx(n1, n2 - 1, C)]
+\end{lstlisting}
+
+\subsection{Parte B: SOR}
+Se usa el c\'odigo base del enunciado sin cambios en la l\'ogica (campo efectivo con los valores m\'as recientes, paso de Langevin y mezcla SOR). Solo se agregaron elementos \emph{opcionales}, que no alteran el resultado por defecto: los argumentos \texttt{seed}, \texttt{amp0} y \texttt{m\_inicial} (para variar la condici\'on inicial en los experimentos) y una detecci\'on de divergencia (\texttt{np.isfinite}) que interrumpe la iteraci\'on si $\omega\ge2$ la hace explotar (con avisos de desbordamiento de NumPy silenciados). El n\'ucleo es
+\begin{lstlisting}
+for i in range(N):
+    sum_nn = np.sum(m[neighbors[i]], axis=0)       # vecinos con los valores mas recientes
+    H_eff  = -J * sum_nn + H_ext
+    H_norm = np.linalg.norm(H_eff)
+    m_gs   = langevin(H_norm / T) * (H_eff / H_norm) if H_norm > 1e-12 else np.zeros(2)
+    m_new  = (1.0 - omega) * m[i] + omega * m_gs   # paso SOR
+    max_diff = max(max_diff, np.linalg.norm(m_new - m[i]))
+    m[i] = m_new
+\end{lstlisting}
+
+\subsection{Observables}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Magnetizaci\'on neta} $\mathbf M=\frac1N\sum_i\vm_i$: suma \emph{vectorial}.
+  \item \textbf{Magnetizaci\'on local media} $\mbar=\frac1N\sum_i|\vm_i|$: promedio de \emph{m\'odulos}; es el par\'ametro de orden.
+  \item \textbf{\'Angulos entre subredes} A, B, C \emph{de la misma celda} (lo que pide el taller) y, adem\'as, \textbf{\'angulos entre los tres espines de cada tri\'angulo} (arriba y abajo), junto con la suma vectorial $|\vS_\triangle|/\mbar$.
+\end{itemize}
+\begin{nota}{Por qu\'e se agrega la verificaci\'on por tri\'angulos}
+El promedio de los tres \'angulos entre tres vectores planos vale exactamente $120^\circ$ siempre que los vectores no est\'en todos en un mismo semiplano (los tres \'angulos son los huecos entre direcciones consecutivas y suman $360^\circ$). Por eso \emph{``el \'angulo promedio es $\approx120^\circ$''} es una prueba d\'ebil: se cumple incluso en estados con defectos. Las pruebas discriminantes son la \textbf{dispersi\'on} del \'angulo y la \textbf{suma $|\vS_\triangle|$ de cada tri\'angulo} (debe ser $0$). Adem\'as, en estados degenerados distintos de $\mathbf q=0$, la direcci\'on de una subred cambia de celda a celda, por lo que comparar subredes entre celdas no es significativo; las tr\'ades dentro de un tri\'angulo s\'i lo son.
+\end{nota}
+
+\subsection{Dise\~no de los experimentos}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Par\'ametros:} $L=6$ ($N=108$), $J=1$, $\varepsilon=10^{-6}$, \texttt{max\_iter} $=5000$ (enunciado); para barridos en $T$ y con campo, \texttt{max\_iter} $=20000$ porque son m\'as lentos.
+  \item \textbf{Condici\'on inicial:} \'angulos aleatorios con $|\vm_i|=0.5$. La semilla $42$ es la del c\'odigo base. En C1 y C2 se usan adem\'as \textbf{10 semillas} (42, 7, 123, 2024, 99, 1, 2, 3, 4, 5), porque el n\'umero de iteraciones depende mucho de la condici\'on inicial y una sola corrida no permite elegir un $\wopt$ fiable.
+  \item \textbf{Criterio para $\wopt$ (C1):} el $\omega$ de menor n\'umero medio de iteraciones entre los que convergen en \emph{todas} las semillas.
+  \item \textbf{Barrido en $T$ (C3):} $T\in[0.1,2.5]$ con paso $0.1$ y refinamiento de paso $0.025$ en $[0.5,0.8]$, alrededor de $\TN$. Se fija $\omega=\wopt$; si no converge a alguna $T$, se reintenta con $\omega=1$ y luego $0.6$ y se anota el $\omega$ usado.
+  \item \textbf{Extras (no pedidos por el taller, pero necesarios para responder las preguntas de discusi\'on con datos):} C5, an\'alisis espectral lineal; C6, $\wopt$ en funci\'on de $T$; C7, comparaci\'on Jacobi/GS/SOR; y un arranque ``ordenado'' (estructura $\mathbf q=0$ con ruido) para contrastar con el aleatorio.
+  \item \textbf{Reproducibilidad:} semillas fijas, rutas relativas, y todas las figuras y el resumen se escriben en la carpeta \texttt{resultados\_sor\_kagome/} junto al script. El tiempo total de c\'alculo fue de unos 6 minutos.
+\end{itemize}
+
+% =====================================================================
+\section{Resultados}\label{sec:res}
+% =====================================================================
+
+\subsection{Verificaci\'on de la red (Parte A)}
+La supercelda $6\times6$ tiene $N=108$ sitios y $72$ tri\'angulos; las comprobaciones geom\'etricas de la Secci\'on~\ref{sec:impl} pasan sin excepci\'on (Figura~\ref{fig:red}).
+
+\subsection{C1: optimizaci\'on de $\omega$}
+La Tabla~\ref{tab:c1} y la Figura~\ref{fig:omega} muestran las iteraciones a $T=0.5$, $\Hext=\bm0$.
+
+\begin{table}[H]
+\centering\small
+\caption{C1. Iteraciones hasta converger a $T=0.5$, $\Hext=\bm0$, $\varepsilon=10^{-6}$ (\texttt{max\_iter}$=5000$). ``Media'' es sobre las semillas que convergen; la \'ultima columna cuenta cu\'antas de las 10 semillas convergieron. Las tres \'ultimas filas son valores de $\omega$ adicionales para ubicar el umbral de inestabilidad.}
+\label{tab:c1}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$\omega$ & Iter. (semilla 42) & Iter. media (10 semillas) & Convergieron\\
+\midrule
+0.6 & 1563 & 1411.0 & 10/10\\
+0.8 & 918 & 757.4 & 10/10\\
+1.0 & 484 & 520.3 & 10/10\\
+1.2 & 321 & 397.0 & 10/10\\
+1.4 & 897 & 402.1 & 10/10\\
+1.6 & 123 & 154.3 & 10/10\\
+1.8 & 146 & 136.4 & 10/10\\
+\midrule
+1.9 & -- & 222.2 & 6/10\\
+2.0 & -- & -- & 0/10\\
+2.1 & -- & -- & 0/10\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figuras/fig_omega.png}
+  \caption{Iteraciones hasta converger frente a $\omega$ ($T=0.5$, $\Hext=\bm0$): una curva por semilla, y la media.}
+  \label{fig:omega}
+\end{figure}
+
+\begin{resultado}{Resultado C1}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item El n\'umero de iteraciones baja de forma sostenida al subir $\omega$: de $\approx1411$ (a $\omega=0.6$) y $\approx520$ (Gauss--Seidel, $\omega=1$) a $\approx136$ (a $\omega=1.8$). \textbf{$\wopt=1.8$} con la regla definida, aunque $\omega=1.6$ ($154$) es casi equivalente: la diferencia es peque\~na frente a la dispersi\'on entre semillas ($84$ a $330$ iteraciones solo para $\omega=1.6$). Con una sola semilla (la 42) habr\'ia salido $\omega=1.6$.
+  \item \textbf{Umbral de inestabilidad:} a $\omega=1.9$ solo convergen 6 de 10 semillas; a $\omega=2.0$ y $2.1$ ninguna (a $2.1$ la iteraci\'on diverge). Coincide con la teor\'ia: SOR deja de ser convergente en $\omega\ge2$.
+\end{itemize}
+\end{resultado}
+
+\subsection{C2: verificaci\'on del estado magn\'etico}
+La Tabla~\ref{tab:c2} resume el estado a $T=0.5$ con $\omega=\wopt$ y semilla 42, y lo contrasta con un arranque ordenado.
+
+\begin{table}[H]
+\centering\small
+\caption{Estado a $T=0.5$, $\omega=1.8$, $\Hext=\bm0$. ``Aleatorio'' es el c\'odigo base (semilla 42); ``ordenado'' arranca de $\mathbf q=0$ m\'as ruido. Valor te\'orico: $m=0.599839$ (ec.~\ref{eq:escalar}).}
+\label{tab:c2}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+ & Arranque aleatorio & Arranque ordenado\\
+\midrule
+Iteraciones & 146 & 95\\
+$|\mathbf M|$ & $1.1\times10^{-3}$ & $3.0\times10^{-9}$\\
+$\mbar$ & $0.5815$ & $0.599839$\\
+\'Angulos de celda AB / BC / CA ($^\circ$) & $119.1\ /\ 122.3\ /\ 118.5$ & $120.000$ (los tres)\\
+\'Angulo medio entre espines de un tri\'angulo ($^\circ$) & $120.00\pm13.8$ & $120.0000\pm0.0001$\\
+$|\vS_\triangle|/\mbar$ (media) & $0.093$ & $7\times10^{-7}$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figuras/fig_quiver.png}
+  \caption{Mapa vectorial de los espines en el plano (111) a $T=0.5$ ($\omega=1.8$, semilla 42). Izquierda: sin campo. Derecha: con $\Hext=(0.2,0)$.}
+  \label{fig:quiver}
+\end{figure}
+
+\begin{resultado}{Resultado C2}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item \textbf{Magnetizaci\'on neta nula:} $|\mathbf M|\sim10^{-3}$ (frente a $\mbar\approx0.58$), y $\approx10^{-9}$ en el estado ordenado.
+  \item \textbf{Los \'angulos promedio dan $120^\circ$} (los \'angulos de celda individuales se desv\'ian $1$--$2^\circ$, pero su media es $120.00^\circ$), tal como pide el taller.
+  \item \textbf{Hallazgo no trivial:} con arranque aleatorio, el estado al que converge SOR \emph{no} es el de $120^\circ$ uniforme sino un \textbf{punto fijo metaestable con defectos}: la dispersi\'on angular es $\pm9$ a $\pm15^\circ$ (seg\'un la semilla), $|\vS_\triangle|/\mbar\approx0.03$--$0.10$, y $\mbar\in[0.580,\,0.595]$, por debajo del valor te\'orico $0.5998$. No es un problema de tolerancia: en una comprobaci\'on adicional (semilla 42, $\omega=1$ y $1.6$, fuera del script) se repiti\'o con $\varepsilon=10^{-8}$ y $10^{-10}$ y el estado final fue el mismo. Arrancando desde la estructura $\mathbf q=0$ con ruido, en cambio, se obtiene $\mbar=0.599839$, que coincide con la soluci\'on de la ecuaci\'on~\eqref{eq:escalar} hasta la sexta cifra, con suma de tri\'angulos nula y \'angulos de $120.0000^\circ$. Esto verifica a la vez el c\'odigo y la teor\'ia de la Secci\'on~\ref{sec:TN}.
+\end{itemize}
+\end{resultado}
+
+\textbf{Interpretaci\'on.} Los puntos fijos con defectos son consistentes con la degeneraci\'on macrosc\'opica descrita en la Secci\'on~\ref{sec:frustracion}: la iteraci\'on desde una condici\'on aleatoria forma dominios de distintos estados de $120^\circ$ y las paredes entre dominios contienen tri\'angulos que no suman cero; esas configuraciones son atractivas para la iteraci\'on. No se investig\'o aqu\'i el mecanismo (por ejemplo, el papel de la restricci\'on al plano en impedir que los defectos se relajen); es una hip\'otesis, no un resultado.
+
+\subsection{C3: $\mbar(T)$ y temperatura de N\'eel}
+La Figura~\ref{fig:mT} y la Tabla~\ref{tab:c3} muestran el barrido en temperatura.
+
+\begin{table}[H]
+\centering\small
+\caption{C3. Barrido en temperatura (selecci\'on de puntos; el resumen completo est\'a en \texttt{resumen\_resultados.txt}). $\mbar_{\mathrm{te\acute{o}r}}$ resuelve $m=\Lang(2Jm/T)$. \texttt{max\_iter}$=20000$, semilla 42. $\omega$ es el valor con el que convergi\'o (1.8 es $\wopt$; 1.0 indica que $\wopt$ no convergi\'o).}
+\label{tab:c3}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$T$ & $\mbar$ (SOR) & $\mbar_{\mathrm{te\acute{o}r}}$ & $|\mathbf M|$ & Iteraciones & $\omega$\\
+\midrule
+0.1 & 0.94332 & 0.94721 & $2.8\times10^{-3}$ & 132 & 1.0\\
+0.2 & 0.87785 & 0.88730 & $4.1\times10^{-3}$ & 132 & 1.0\\
+0.3 & 0.80338 & 0.81628 & $4.8\times10^{-3}$ & 172 & 1.0\\
+0.4 & 0.71214 & 0.72588 & $8.5\times10^{-4}$ & 99 & 1.8\\
+0.5 & 0.58151 & 0.59984 & $1.1\times10^{-3}$ & 146 & 1.8\\
+0.55 & 0.50143 & 0.51318 & $3.5\times10^{-4}$ & 114 & 1.8\\
+0.6 & 0.38477 & 0.39660 & $3.2\times10^{-5}$ & 153 & 1.8\\
+0.625 & 0.30706 & 0.31699 & $9.9\times10^{-5}$ & 598 & 1.8\\
+0.65 & 0.19723 & 0.20267 & $4.2\times10^{-5}$ & 1851 & 1.8\\
+0.675 & 0.00001 & 0.00000 & $5.2\times10^{-8}$ & 865 & 1.8\\
+0.7 & 0.00000 & 0.00000 & $2.2\times10^{-8}$ & 279 & 1.8\\
+0.8 & 0.00000 & 0.00000 & $3.3\times10^{-9}$ & 128 & 1.8\\
+1 & 0.00000 & 0.00000 & $2.8\times10^{-9}$ & 96 & 1.8\\
+1.5 & 0.00000 & 0.00000 & $2.7\times10^{-9}$ & 80 & 1.8\\
+2.5 & 0.00000 & 0.00000 & $1.1\times10^{-8}$ & 74 & 1.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figuras/fig_mT.png}
+  \caption{$\mbar(T)$ obtenida con SOR (c\'irculos; los huecos son temperaturas donde $\omega=\wopt$ no convergi\'o y se us\'o un $\omega$ de respaldo) frente a la soluci\'on de $m=\Lang(2Jm/T)$. Los cuadrados son $|\mathbf M|$.}
+  \label{fig:mT}
+\end{figure}
+
+\begin{resultado}{Resultado C3: estimaci\'on de $\TN$}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item $\mbar$ cae continuamente a cero y la curva num\'erica sigue la te\'orica con una diferencia de $1$--$3\%$ por debajo (por los defectos de la secci\'on anterior). Para $T\ge0.675$, $\mbar\le10^{-5}$.
+  \item \textbf{Estimaci\'on por umbral} ($\mbar<0.05$): $\TN\approx0.675$. \textbf{Estimaci\'on por ajuste} de $\mbar^2$ frente a $T$ (cuatro puntos con $0.15<\mbar<0.45$, usando $\mbar^2\propto\TN-T$ de campo medio): $\TN\approx0.669$.
+  \item \textbf{Valor anal\'itico:} $\TN^{\mathrm{MF}}=2J/3=0.6667$. El ajuste coincide con \'el en un $0.4\%$.
+  \item \textbf{Critical slowing down visible:} a $\omega=1.8$ fijo, las iteraciones pasan de $\approx150$ (a $T=0.6$ y $T=0.75$) a $598$ ($T=0.625$), $1851$ ($T=0.65$) y $865$ ($T=0.675$): un m\'aximo alrededor de $\TN$.
+  \item $\omega=\wopt=1.8$ \textbf{no converge a $T\le0.3$} (ver C6). Los tres puntos de menor $T$ se resolvieron con $\omega=1$, y dieron $\mbar=0.943$, $0.878$, $0.803$ frente a $0.947$, $0.887$, $0.816$ de la teor\'ia.
+\end{itemize}
+\end{resultado}
+
+\subsection{C4: respuesta a un campo externo}
+Con $\Hext=(0.2,0)$ a $T=0.5$ y $\omega=1.8$, SOR converge a $\mathbf M=(0.03405,\,0.0000)$ en $9424$ iteraciones, frente a $\mathbf M\approx(-1.0\times10^{-3},\,3.8\times10^{-4})\approx\bm0$ sin campo. La susceptibilidad es $\chi=M_x/H_x=0.170$.
+
+\begin{table}[H]
+\centering\small
+\caption{C4. Susceptibilidad $\chi=M_x/H_x$ con $H=0.2$. ``Aleatorio'' y ``ordenado'' son los dos tipos de arranque; ``Te\'orico'' es $1/(3T+4J)$ para $T>\TN$ y $1/(6J)$ para $T<\TN$. Iteraciones del arranque aleatorio (\texttt{max\_iter}$=20000$).}
+\label{tab:c4}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$T$ & $\chi$ aleatorio & $\chi$ ordenado & $\chi$ te\'orico & Iter.\\
+\midrule
+0.1 & 0.2039 & 0.1667 & 0.1667 & 11276\\
+0.3 & 0.1969 & 0.1667 & 0.1667 & 9495\\
+0.5 & 0.1702 & 0.1667 & 0.1667 & 9424\\
+0.6 & 0.1698 & 0.1667 & 0.1667 & 4937\\
+0.8 & 0.1562 & 0.1562 & 0.1562 & 127\\
+1 & 0.1428 & 0.1428 & 0.1429 & 96\\
+1.5 & 0.1176 & 0.1176 & 0.1176 & 80\\
+2 & 0.1000 & 0.1000 & 0.1000 & 76\\
+2.5 & 0.0869 & 0.0869 & 0.0870 & 74\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figuras/fig_campo.png}
+  \caption{Susceptibilidad $\chi=M_x/H_x$ frente a $T$ para $H=0.2$: SOR con arranque aleatorio, SOR con arranque ordenado, y los l\'imites te\'oricos de la Secci\'on~\ref{sec:chi}.}
+  \label{fig:campo}
+\end{figure}
+
+\begin{resultado}{Resultado C4}
+\begin{itemize}[leftmargin=1.6em,itemsep=1pt]
+  \item \textbf{Fase param\'agnetica} ($T>\TN$): la simulaci\'on reproduce $\chi=1/(3T+4J)$ con error de $\lesssim0.1\%$ (por ejemplo, $0.1428$ frente a $0.1429$ a $T=1$).
+  \item \textbf{Fase ordenada} ($T<\TN$): con arranque ordenado se obtiene $\chi=0.1667=1/(6J)$ para todas las temperaturas probadas, y $|\vm_i|$ sin cambio respecto al caso sin campo ($\mbar$ id\'entico al te\'orico). Es el resultado anal\'itico de la Secci\'on~\ref{sec:chi}. Con arranque aleatorio se obtiene un valor mayor ($0.170$ a $0.204$) porque los estados con defectos tienen una respuesta distinta; el valor depende de la condici\'on inicial.
+  \item La magnetizaci\'on neta inducida es peque\~na y paralela al campo; los momentos se inclinan ligeramente hacia $\hat x$ manteniendo, en la fase ordenada, la estructura de $120^\circ$ deformada (los \'angulos dentro de cada tri\'angulo ya no son exactamente $120^\circ$ porque $\vS_\triangle=\Hext/2J\neq\bm0$).
+  \item Con campo la convergencia es mucho m\'as lenta ($9424$ frente a $146$ iteraciones). Es una observaci\'on num\'erica; una explicaci\'on plausible, que no se verific\'o, es que el campo excita los modos casi neutros de la banda plana.
+\end{itemize}
+\end{resultado}
+
+\subsection{Extras: an\'alisis lineal (C5), $\wopt$ frente a $T$ (C6) y comparaci\'on de m\'etodos (C7)}
+
+\textbf{C5. An\'alisis espectral.} La matriz de adyacencia de la supercelda tiene $\lambda_{\min}=-2.0000$ y $\lambda_{\max}=4.0000$ exactamente como predice la identidad $A=B^TB-2I$ y $\lambda_{\max}=4$. El autovalor $-2$ tiene multiplicidad $37$ de $108$ (coherente con la cota $\ge N/3=36$ de la Secci\'on~\ref{sec:lineal}). En una comprobaci\'on adicional, fuera del script, la multiplicidad result\'o ser exactamente $N/3+1$ para $L=3,\dots,8$; el modo extra se atribuye al contacto de la banda plana con la banda dispersiva en $\mathbf k=\bm0$ (esa explicaci\'on no se verific\'o aqu\'i). De aqu\'i $\TN^{\mathrm{MF}}=-\lambda_{\min}J/3=0.6667$, la misma temperatura que sali\'o de la ecuaci\'on escalar y que la inestabilidad del estado param\'agnetico.
+
+\begin{table}[H]
+\centering\small
+\caption{C5. Iteraci\'on lineal en la fase param\'agnetica ($T>\TN$): $\omega$ \'optimo, radios espectrales de SOR \'optimo, Gauss--Seidel ($\omega=1$) y Jacobi, y n\'umero de iteraciones SOR estimado como $\ln10^{-6}/\ln\rho$. Jacobi tiene $\rho=4J/(3T)$ y solo converge si $\rho<1$ ($T>4J/3\approx1.33$).}
+\label{tab:c5}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$T$ & $\omega_{\mathrm{opt}}$ lineal & $\rho_{\mathrm{SOR}}$ & $\rho_{\mathrm{GS}}$ & $\rho_{\mathrm{Jacobi}}$ & Iter. estimadas\\
+\midrule
+0.70 & 1.30 & 0.9117 & 0.9266 & 1.9048 & 149.5\\
+0.80 & 1.25 & 0.7100 & 0.7542 & 1.6667 & 40.3\\
+1.00 & 1.10 & 0.5247 & 0.5404 & 1.3333 & 21.4\\
+1.50 & 1.05 & 0.3140 & 0.3256 & 0.8889 & 11.9\\
+2.50 & 1.00 & 0.1755 & 0.1755 & 0.5333 & 7.9\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figuras/fig_rho_lineal.png}
+  \caption{Radio espectral de SOR lineal frente a $\omega$ para varias temperaturas por encima de $\TN$. Los puntos marcan el m\'inimo ($\omega_{\mathrm{opt}}$ lineal).}
+  \label{fig:rho}
+\end{figure}
+
+\textbf{C6. $\wopt$ frente a $T$.} La Tabla~\ref{tab:c6} da las iteraciones (semilla 42) para varias temperaturas y la Figura~\ref{fig:omegaT} las grafica.
+
+\begin{table}[H]
+\centering\small
+\caption{C6. Iteraciones (semilla 42, \texttt{max\_iter}$=20000$) en funci\'on de $\omega$ para varias $T$ ($^\times$: no convergi\'o). La \'ultima columna es el $\omega$ de la malla con menos iteraciones.}
+\label{tab:c6}
+\begin{tabular}{@{}crrrrrrrrc@{}}
+\toprule
+$T\backslash\omega$ & 0.6 & 0.8 & 1.0 & 1.2 & 1.4 & 1.6 & 1.8 & 1.9 & $\wopt$\\
+\midrule
+0.30 & 373 & 396 & 172 & 202 & 113 & 77 & 20000$^\times$ & 20000$^\times$ & 1.6\\
+0.50 & 1563 & 918 & 484 & 321 & 897 & 123 & 146 & 211 & 1.6\\
+0.60 & 1339 & 2032 & 1476 & 1234 & 497 & 415 & 153 & 356 & 1.8\\
+0.65 & 5610 & 16307 & 5417 & 4081 & 10340 & 1234 & 1851 & 875 & 1.9\\
+0.70 & 235 & 162 & 123 & 105 & 107 & 142 & 279 & 572 & 1.2\\
+0.80 & 78 & 53 & 39 & 34 & 40 & 60 & 128 & 268 & 1.2\\
+1.00 & 42 & 28 & 21 & 21 & 28 & 44 & 96 & 197 & 1.0\\
+1.50 & 27 & 18 & 13 & 16 & 23 & 37 & 80 & 168 & 1.0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figuras/fig_omega_vs_T.png}
+  \caption{Iteraciones frente a $\omega$ para varias temperaturas (escala logar\'itmica). Las cruces marcan corridas que no convergieron en 20000 iteraciones.}
+  \label{fig:omegaT}
+\end{figure}
+
+\textbf{C7. Jacobi, Gauss--Seidel y SOR.}
+
+\begin{table}[H]
+\centering\small
+\caption{C7. Iteraciones de Jacobi, Gauss--Seidel ($\omega=1$) y SOR ($\omega=1.2$ y $1.8$), semilla 42, \texttt{max\_iter}$=20000$ ($^\times$: no convergi\'o).}
+\label{tab:c7}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$T$ & Jacobi & Gauss--Seidel & SOR ($\omega=1.2$) & SOR ($\omega=1.8$)\\
+\midrule
+0.50 & 20000$^\times$ & 484 & 321 & 146\\
+0.80 & 20000$^\times$ & 39 & 34 & 128\\
+1.00 & 20000$^\times$ & 21 & 21 & 96\\
+1.50 & 94 & 13 & 16 & 80\\
+2.00 & 29 & 11 & 14 & 76\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Discusi\'on}\label{sec:disc}
+% =====================================================================
+
+\subsection*{Pregunta 1. ¿Por qu\'e $\mathbf M\approx0$ aun por debajo de $\TN$, mientras que $\mbar\neq0$?}
+Porque son dos promedios distintos. $\mathbf M=\frac1N\sum_i\vm_i$ es una suma \emph{vectorial}: en el estado de $120^\circ$ cada tri\'angulo cumple $\vm_A+\vm_B+\vm_C=\bm0$ y, como cada sitio est\'a en dos tri\'angulos, $\sum_i\vm_i=\tfrac12\sum_\triangle\vS_\triangle=\bm0$: los vectores, de igual m\'odulo y a $120^\circ$, se cancelan exactamente. En cambio $\mbar=\frac1N\sum_i|\vm_i|$ promedia \emph{m\'odulos}, que no se cancelan: vale $m(T)>0$ mientras haya orden (por debajo de $\TN$), $\approx0.58$ a $T=0.5$. $\mbar$ mide el orden local (qu\'e tan alineado est\'a cada momento con su campo efectivo), y $\mathbf M$ mide el magnetismo neto. Hay orden antiferromagn\'etico sin im\'an neto: es lo que se espera de un antiferromagneto. El valor residual observado, $|\mathbf M|\sim10^{-3}$, se debe a los defectos de los estados metaestables y a la tolerancia; en el estado ordenado es $3\times10^{-9}$. Sobre $\TN$ ambas cantidades se anulan, pero por razones distintas: $\vm_i\to\bm0$ en cada sitio.
+
+\subsection*{Pregunta 2. ¿C\'omo cambia $\wopt$ al acercarse a $\TN$ (critical slowing down)?}
+El tiempo de convergencia crece fuertemente al acercarse a $\TN$ y $\wopt$ sube hacia valores mayores, cerca del l\'imite de estabilidad $\omega=2$.
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Por encima de $\TN$ (teor\'ia lineal, C5).} El $\omega$ \'optimo del radio espectral (Tabla~\ref{tab:c5}) crece al bajar $T$: $1.00$ ($T=2.5$), $1.05$ ($1.5$), $1.10$ ($1.0$), $1.25$ ($0.8$), $1.30$ ($0.7$), y el radio espectral m\'inimo sube de $0.18$ a $0.91$. Esto sigue de que el n\'umero de condici\'on $(1+4\kappa)/(1-2\kappa)$ diverge en $\TN$. Las simulaciones no lineales de C6 coinciden: $\wopt\approx1.0$ a $T=1$--$1.5$ y $\approx1.2$ a $T=0.7$--$0.8$ (la malla es de paso $0.2$, de modo que concuerda dentro de la resoluci\'on con $1.1$--$1.3$), y el n\'umero de iteraciones m\'inimo sube de $13$ ($T=1.5$) a $105$ ($T=0.7$). Para contrastar, con la predicci\'on lineal de C5 el n\'umero de iteraciones esperado a $T=1$ ($21.4$) coincide con el observado ($21$).
+  \item \textbf{Por debajo de $\TN$ (no lineal, C6).} La convergencia es todav\'ia m\'as lenta: a $T=0.65$ el mejor resultado de la malla ($\omega=1.9$) necesita $875$ iteraciones, mientras que $\omega=0.6$ necesita $5610$ y $\omega=0.8$ llega a $16307$; $\wopt$ sube a $1.8$--$1.9$ ($T=0.6$ y $0.65$). A $T$ m\'as baja el \'optimo vuelve a ser $1.6$ ($T=0.3$ y $0.5$).
+  \item \textbf{Costo del exceso de $\omega$.} Cerca de $2$ el m\'etodo se vuelve inestable: a $T=0.3$, $\omega=1.8$ y $1.9$ no convergen; a $T=0.5$, $\omega=1.9$ falla en 4 de 10 semillas. Por eso $\wopt$ no puede subir indefinidamente. Adem\'as, un $\omega$ que es \'optimo en una $T$ puede ser malo en otra: fijar $\omega=1.8$ (lo \'optimo a $T=0.5$) en la fase param\'agnetica cuesta $80$--$128$ iteraciones (a $T=0.8$--$1.5$) frente a $13$--$34$ con $\omega\approx1$--$1.2$ (Tabla~\ref{tab:c6}).
+\end{itemize}
+Una cautela: C6 se hizo con una sola semilla y una malla gruesa de $\omega$; la tendencia es clara, pero el valor exacto de $\wopt$ en cada $T$ tiene incertidumbre (C1 mostr\'o que, solo por la condici\'on inicial, el n\'umero de iteraciones var\'ia hasta un factor 3).
+
+\subsection*{Pregunta 3. ¿Qu\'e ventaja ofrece SOR frente a Jacobi y Gauss--Seidel en este problema no lineal?}
+\begin{itemize}[leftmargin=1.6em,itemsep=2pt]
+  \item \textbf{Frente a Gauss--Seidel ($\omega=1$):} menos iteraciones con el mismo costo por iteraci\'on (SOR agrega solo una combinaci\'on lineal de dos vectores). A $T=0.5$, con 10 semillas, $\omega=1$ requiere $\approx520$ iteraciones y $\omega=1.8$ $\approx136$ (factor $\sim3.8$); a $T=0.65$ la ganancia es de $5417\to875$ ($\sim6$). La ganancia crece cerca de $\TN$ porque ah\'i GS tiene $\rho\to1$ y el paso extrapolado compensa la lentitud.
+  \item \textbf{Frente a Jacobi:} adem\'as de la velocidad, hay una diferencia de \emph{estabilidad}. El an\'alisis de la Secci\'on~\ref{sec:lineal} predice que Jacobi solo converge para $T>4J/3\approx1.33$ (radio espectral $4J/(3T)$) y, entre $\TN$ y $4J/3$, oscila, mientras que GS y SOR convergen en toda la fase param\'agnetica. La Tabla~\ref{tab:c7} lo confirma: Jacobi no converge a $T=0.5$, $0.8$ ni $1.0$ en $20000$ iteraciones, y converge solo a $T=1.5$ y $2.0$ ($94$ y $29$ iteraciones, frente a $13$ y $11$ de GS), justo donde $4J/(3T)<1$ (Tabla~\ref{tab:c5}). Adem\'as, Jacobi necesita guardar una copia completa del estado (no puede actualizar en sitio), y SOR/GS s\'i.
+  \item \textbf{Limitaciones:} el $\omega$ \'optimo no es universal (depende de $T$ y de la condici\'on inicial), no hay f\'ormula cerrada para el caso no lineal por debajo de $\TN$, y $\omega$ cercano a $2$ es inestable. En ese rango debe afinarse emp\'iricamente; una opci\'on robusta es $\omega\approx1.2$--$1.6$.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusiones}\label{sec:concl}
+% =====================================================================
+\begin{enumerate}[leftmargin=1.6em,itemsep=3pt]
+  \item La frustraci\'on de la red de Kagome obliga a que cada tri\'angulo sume cero (\'angulos de $120^\circ$) y deja una degeneraci\'on macrosc\'opica de estados equivalentes. El campo medio con la funci\'on de Langevin permite resolverlos y da resultados exactos de control: $\TN^{\mathrm{MF}}=2J/3$, $\chi_{\mathrm{ord}}=1/(6J)$ y $\chi_{\mathrm{para}}=1/(3T+4J)$.
+  \item La implementaci\'on de SOR reproduce esos valores con precisi\'on alta: $\mbar=0.599839$ (te\'orico igual a la sexta cifra), $\TN\approx0.669$ (frente a $0.667$), y $\chi$ paramagn\'etica con error $\lesssim0.1\%$.
+  \item $\wopt=1.8$ a $T=0.5$ (media de 10 semillas), pero es un \'optimo poco marcado y depende de $T$: sube hacia $2$ cerca de $\TN$ y es inestable en $\omega\ge1.9$.
+  \item \textbf{Salvedad principal:} con condici\'on inicial aleatoria el m\'etodo no encuentra el estado de $120^\circ$ uniforme sino puntos fijos metaestables con defectos; para recuperar el estado ideal conviene arrancar de una estructura ordenada. Las magnitudes que dependen de $|\vm_i|$ (como $\mbar$) quedan $1$--$3 \%$ por debajo de la teor\'ia, y la susceptibilidad por debajo de $\TN$ depende de la condici\'on inicial.
+  \item Por limitaciones del modelo (campo medio, Langevin 3D con vectores planos, tama\~no finito, teorema de Mermin--Wagner), los valores de $\TN$ son caracter\'isticos del modelo y no una predicci\'on para el cristal real.
+\end{enumerate}
+
+\appendix
+\section{C\'omo ejecutar el c\'odigo}
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt]
+  \item Requisitos: Python 3, NumPy y Matplotlib.
+  \item Ejecutar \texttt{python kagome\_sor.py} desde la carpeta que contiene el script. Se crea \texttt{resultados\_\allowbreak sor\_\allowbreak kagome/} con las figuras (\texttt{.png}) y \texttt{resumen\_\allowbreak resultados.txt}, que contiene todas las tablas impresas en consola. Tarda unos 6 minutos.
+  \item Para compilar este informe, copiar las figuras generadas a una carpeta \texttt{figuras/} junto al \texttt{.tex}.
+  \item Par\'ametros modificables al inicio del script: \texttt{L}, \texttt{T\_BASE}, \texttt{TOL}, \texttt{MAX\_ITER}, \texttt{OMEGAS}, \texttt{SEMILLAS}, \texttt{H\_CAMPO}, \texttt{MOSTRAR\_FIGURAS}.
+\end{enumerate}
+
+\end{document}

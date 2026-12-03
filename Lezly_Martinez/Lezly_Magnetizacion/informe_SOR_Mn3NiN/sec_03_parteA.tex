@@ -1,0 +1,123 @@
+\section{Parte A: construcci\'on de la red de Kagome (plano 111)}
+
+\subsection{Red de Bravais subyacente}
+
+Los vectores base de la red triangular son
+\begin{equation}
+  \mathbf a_1=(1,0),\qquad \mathbf a_2=\left(\tfrac12,\tfrac{\sqrt3}{2}\right).
+\end{equation}
+Ambos tienen m\'odulo 1 ($|\mathbf a_2|=\sqrt{1/4+3/4}=1$), y $\mathbf a_1\cdot\mathbf a_2=1/2=\cos\theta$
+implica $\theta=60^\circ$. El \'area de la celda unitaria es
+$|\mathbf a_1\times\mathbf a_2|=\sqrt3/2$. La traslaci\'on de la celda $(i,j)$ es
+\begin{equation}
+  \mathbf R_{ij}=i\,\mathbf a_1+j\,\mathbf a_2=\left(i+\tfrac j2,\ \tfrac{\sqrt3}{2}\,j\right).
+\end{equation}
+
+\subsection{Base de tres \'atomos}
+
+\begin{equation}
+  \mathbf r_A=(0,0),\qquad
+  \mathbf r_B=\tfrac12\mathbf a_1=\left(\tfrac12,0\right),\qquad
+  \mathbf r_C=\tfrac12\mathbf a_2=\left(\tfrac14,\tfrac{\sqrt3}{4}\right),
+\end{equation}
+y la posici\'on del \'atomo de la subred $s$ en la celda $(i,j)$ es
+$\mathbf r_{ijs}=\mathbf R_{ij}+\mathbf r_s$. Las distancias dentro de la celda
+son
+\begin{equation}
+  |\mathbf r_B-\mathbf r_A|=|\mathbf r_C-\mathbf r_A|=\tfrac12,\qquad
+  |\mathbf r_C-\mathbf r_B|=\left|\left(-\tfrac14,\tfrac{\sqrt3}{4}\right)\right|=\sqrt{\tfrac1{16}+\tfrac3{16}}=\tfrac12 ,
+\end{equation}
+de modo que los tres \'atomos forman un tri\'angulo equil\'atero de lado $1/2$
+(el tri\'angulo ``up''). La distancia a primeros vecinos es $d_{nn}=1/2$.
+
+\subsection{Supercelda con condiciones peri\'odicas}
+
+Con $i,j\in\{0,\dots,L-1\}$ hay $L^2$ celdas y
+\begin{equation}
+  N=3L^2\ \text{sitios}\qquad(L=6\Rightarrow N=108).
+\end{equation}
+La periodicidad identifica $i\to i\bmod L$, $j\to j\bmod L$, y el \'indice lineal
+usado en el c\'odigo es
+\begin{equation}
+  n(i,j,s)=3\,(iL+j)+s,\qquad s=0,1,2\ \ (A,B,C).
+\end{equation}
+
+\subsection{Deducci\'on de los cuatro vecinos}
+
+Para dos sitios $(i,j,s)$ y $(i+\Delta i,\,j+\Delta j,\,s')$ el desplazamiento es
+\begin{equation}
+  \mathbf d=\Delta i\,\mathbf a_1+\Delta j\,\mathbf a_2+\mathbf r_{s'}-\mathbf r_s
+  =\left(\Delta i+\tfrac{\Delta j}{2}+x_{s'}-x_s,\ \ \tfrac{\sqrt3}{2}\Delta j+y_{s'}-y_s\right),
+\end{equation}
+y son vecinos si $|\mathbf d|^2=1/4$ con $\Delta i,\Delta j\in\mathbb Z$.
+
+\paragraph{A $\to$ B.} Con $\mathbf r_B-\mathbf r_A=(\tfrac12,0)$:
+\begin{equation}
+  \left(\Delta i+\tfrac{\Delta j}{2}+\tfrac12\right)^2+\tfrac34\Delta j^2=\tfrac14 .
+\end{equation}
+Si $\Delta j=\pm1$ el segundo t\'ermino vale $3/4>1/4$. Con $\Delta j=0$ queda
+$(\Delta i+\tfrac12)^2=\tfrac14$, que da $\Delta i=0$ o $\Delta i=-1$. Los
+vecinos son $B_{ij}$ y $B_{i-1,j}$.
+
+\paragraph{A $\to$ C.} Con $\mathbf r_C-\mathbf r_A=(\tfrac14,\tfrac{\sqrt3}{4})$:
+\begin{equation}
+  \left(\Delta i+\tfrac{\Delta j}{2}+\tfrac14\right)^2+\tfrac34\left(\Delta j+\tfrac12\right)^2=\tfrac14 .
+\end{equation}
+Solo $\Delta j=0$ y $\Delta j=-1$ dejan el segundo t\'ermino en $3/16$, y en ambos
+casos se obtiene $\Delta i=0$. Los vecinos son $C_{ij}$ y $C_{i,j-1}$.
+
+\paragraph{B $\to$ C.} Con $\mathbf r_C-\mathbf r_B=(-\tfrac14,\tfrac{\sqrt3}{4})$:
+\begin{equation}
+  \left(\Delta i+\tfrac{\Delta j}{2}-\tfrac14\right)^2+\tfrac34\left(\Delta j+\tfrac12\right)^2=\tfrac14 .
+\end{equation}
+Con $\Delta j=0$ resulta $\Delta i=0$ y con $\Delta j=-1$ resulta $\Delta i=1$. Los
+vecinos son $C_{ij}$ y $C_{i+1,j-1}$.
+
+\paragraph{Relaciones rec\'iprocas.} Si $j$ es vecino de $i$ con desplazamiento
+$\mathbf d$, entonces $i$ es vecino de $j$ con $-\mathbf d$. As\'i se obtienen los
+vecinos restantes de B y de C. El resultado completo es
+\begin{equation}
+\begin{aligned}
+  \mathcal N[A_{ij}]&=\{B_{ij},\,B_{i-1,j},\,C_{ij},\,C_{i,j-1}\},\\
+  \mathcal N[B_{ij}]&=\{A_{ij},\,A_{i+1,j},\,C_{ij},\,C_{i+1,j-1}\},\\
+  \mathcal N[C_{ij}]&=\{A_{ij},\,A_{i,j+1},\,B_{ij},\,B_{i-1,j+1}\},
+\end{aligned}
+\end{equation}
+con todos los \'indices tomados m\'odulo $L$.
+
+\subsection{Estructura de tri\'angulos y conteos}
+
+\begin{itemize}
+  \item \textbf{Tri\'angulo up:} $\{A_{ij},B_{ij},C_{ij}\}$.
+  \item \textbf{Tri\'angulo down:} $\{A_{ij},\,B_{i-1,j},\,C_{i,j-1}\}$. Sus lados miden $1/2$:
+        con $A=(0,0)$ se tiene $B=(-\tfrac12,0)$ y $C=(-\tfrac14,-\tfrac{\sqrt3}{4})$.
+  \item Cada sitio tiene $z=4$ vecinos, dos en cada tri\'angulo al que pertenece.
+  \item N\'umero de enlaces: $N_b=zN/2=2N=6L^2$. N\'umero de tri\'angulos: $2L^2$, con tres enlaces
+        cada uno, es decir $6L^2$ enlaces. Ambos conteos coinciden, as\'i que cada enlace pertenece a
+        un \'unico tri\'angulo. Para $L=6$ hay $108$ sitios, $216$ enlaces y $72$ tri\'angulos.
+  \item Para $L\ge2$ los cuatro vecinos de cada sitio son distintos (para $L=1$ aparecen duplicados).
+\end{itemize}
+
+La lista de vecinos se verific\'o num\'ericamente: todos los sitios tienen exactamente 4
+vecinos y la relaci\'on es sim\'etrica (si $j\in\mathcal N(i)$, entonces $i\in\mathcal N(j)$).
+
+\subsection{Consecuencia para el magnetismo}
+
+Con esp\'ines de m\'odulo 1 y $\mathcal H=J\sum_{\langle ij\rangle}\mb_i\cdot\mb_j$,
+como cada enlace pertenece a un \'unico tri\'angulo,
+\begin{equation}
+  \mathcal H=\frac J2\sum_{\triangle}\left(S_\triangle^2-3\right),\qquad
+  \mathbf S_\triangle=\mb_a+\mb_b+\mb_c .
+\end{equation}
+El m\'inimo de energ\'ia exige $\mathbf S_\triangle=0$ en \emph{todos} los
+tri\'angulos, es decir, $120^\circ$ dentro de cada tri\'angulo. Esa condici\'on no
+fija los \'angulos entre subredes completas, de modo que existe una variedad
+degenerada de estados fundamentales. Por eso, con una inicializaci\'on aleatoria,
+los promedios por subred pueden no dar $120^\circ$ aunque cada tri\'angulo lo
+cumpla aproximadamente (Secci\'on~\ref{sec:C2}).
+
+\subsection{Coordenadas para graficar}
+
+Para el diagrama vectorial se usan
+$x=i+\tfrac j2+x_s$ y $y=\tfrac{\sqrt3}{2}j+y_s$, con $(x_s,y_s)=(0,0),\ (\tfrac12,0),\ (\tfrac14,\tfrac{\sqrt3}{4})$
+para A, B y C. La implementaci\'on de la lista de vecinos est\'a en el Ap\'endice~\ref{ap:codigo}.

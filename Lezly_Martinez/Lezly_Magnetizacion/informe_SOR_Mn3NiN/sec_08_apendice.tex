@@ -1,0 +1,110 @@
+\section{C\'odigo}
+\label{ap:codigo}
+
+\subsection{Construcci\'on de la red de Kagome (Parte A)}
+
+\begin{lstlisting}
+def build_kagome(L):
+    idx = lambda i, j, s: 3*((i % L)*L + (j % L)) + s   # s: 0=A, 1=B, 2=C
+    nb = [None]*(3*L*L)
+    for i in range(L):
+        for j in range(L):
+            nb[idx(i,j,0)] = [idx(i,j,1), idx(i-1,j,1), idx(i,j,2), idx(i,j-1,2)]
+            nb[idx(i,j,1)] = [idx(i,j,0), idx(i+1,j,0), idx(i,j,2), idx(i+1,j-1,2)]
+            nb[idx(i,j,2)] = [idx(i,j,0), idx(i,j+1,0), idx(i,j,1), idx(i-1,j+1,1)]
+    return nb
+\end{lstlisting}
+
+\subsection{Ciclo SOR (Parte B)}
+
+\begin{lstlisting}
+import numpy as np
+
+def langevin(x):
+    if x < 1e-6:
+        return x / 3.0
+    return (1.0 / np.tanh(x)) - (1.0 / x)
+
+def solve_sor_kagome(neighbors, J=1.0, T=0.5, H_ext=np.array([0.0, 0.0]),
+                     omega=1.2, tol=1e-6, max_iter=5000, seed=42):
+    N = len(neighbors)
+    np.random.seed(seed)
+    angles = np.random.uniform(0, 2*np.pi, N)
+    m = np.column_stack((np.cos(angles), np.sin(angles))) * 0.5
+
+    for k in range(1, max_iter + 1):
+        max_diff = 0.0
+        for i in range(N):
+            # 1. Campo efectivo con los valores mas recientes (Gauss-Seidel)
+            sum_nn = np.sum(m[neighbors[i]], axis=0)
+            H_eff = -J * sum_nn + H_ext
+            H_norm = np.linalg.norm(H_eff)
+
+            # 2. Actualizacion Gauss-Seidel
+            if H_norm > 1e-12:
+                m_gs = langevin(H_norm / T) * (H_eff / H_norm)
+            else:
+                m_gs = np.zeros(2)
+
+            # 3. Paso SOR
+            m_new = (1.0 - omega) * m[i] + omega * m_gs
+            diff = np.linalg.norm(m_new - m[i])
+            if diff > max_diff:
+                max_diff = diff
+            m[i] = m_new
+
+        if max_diff < tol:
+            return m, k, True
+    return m, max_iter, False
+\end{lstlisting}
+
+\subsection{Versi\'on vectorizada por subredes}
+
+\begin{lstlisting}
+def sor_vec(nb, J=1.0, T=0.5, H=np.zeros(2), omega=1.2, tol=1e-6,
+            max_iter=5000, seed=42):
+    nb = np.array(nb); N = len(nb)
+    rng = np.random.RandomState(seed)
+    ang = rng.uniform(0, 2*np.pi, N)
+    m = 0.5*np.column_stack((np.cos(ang), np.sin(ang)))
+    for k in range(1, max_iter+1):
+        max_diff = 0.0
+        for s in range(3):                       # A, B, C
+            idx = np.arange(s, N, 3)
+            h = -J*m[nb[idx]].sum(axis=1) + H
+            hn = np.linalg.norm(h, axis=1); x = hn/T
+            with np.errstate(divide='ignore', invalid='ignore'):
+                lang = np.where(x < 1e-6, x/3.0, 1.0/np.tanh(x) - 1.0/x)
+                gs = np.where(hn[:, None] > 1e-12, lang[:, None]*h/hn[:, None], 0.0)
+            new = (1-omega)*m[idx] + omega*gs
+            max_diff = max(max_diff, np.linalg.norm(new - m[idx], axis=1).max())
+            m[idx] = new
+        if max_diff < tol:
+            return m, k, True
+    return m, max_iter, False
+\end{lstlisting}
+
+\subsection{Estad\'isticos por tri\'angulo (Parte C2)}
+
+\begin{lstlisting}
+def tri_stats(m, L):
+    idx = lambda i, j, s: 3*((i % L)*L + (j % L)) + s
+    ang, S = [], []
+    for i in range(L):
+        for j in range(L):
+            for t in ([idx(i,j,0), idx(i,j,1), idx(i,j,2)],       # up
+                      [idx(i,j,0), idx(i-1,j,1), idx(i,j-1,2)]):  # down
+                a, b, c = m[t]
+                for u, v in ((a,b), (b,c), (a,c)):
+                    cosang = u @ v / np.linalg.norm(u) / np.linalg.norm(v)
+                    ang.append(np.degrees(np.arccos(np.clip(cosang, -1, 1))))
+                S.append(np.linalg.norm(a + b + c))
+    return np.array(ang), np.array(S)
+\end{lstlisting}
+
+\subsection{Magnitudes globales}
+
+\begin{lstlisting}
+M    = m.mean(axis=0)                  # magnetizacion neta
+mbar = np.linalg.norm(m, axis=1).mean()  # magnitud local promedio
+\end{lstlisting}

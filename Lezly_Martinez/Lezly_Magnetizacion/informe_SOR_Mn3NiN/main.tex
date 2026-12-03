@@ -1,0 +1,71 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Paquetes ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-tabla]{babel}
+\usepackage{amsmath,amssymb,bm}
+\usepackage{graphicx,booktabs,float,caption}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{listings,xcolor}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+
+% ---------- Macros ----------
+\newcommand{\Lang}{\mathcal{L}}
+\newcommand{\mb}{\mathbf{m}}
+\newcommand{\hb}{\mathbf{h}}
+\newcommand{\Heff}{\mathbf{H}_{\mathrm{eff}}}
+\newcommand{\Hext}{\mathbf{H}_{\mathrm{ext}}}
+\newcommand{\TN}{T_N}
+\newcommand{\mbar}{\bar m}
+\DeclareMathOperator{\sgn}{sgn}
+
+% ---------- Listados de codigo ----------
+\lstset{
+  language=Python,
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{blue!60!black},
+  commentstyle=\color{green!40!black},
+  stringstyle=\color{red!50!black},
+  numbers=left, numberstyle=\tiny\color{gray},
+  breaklines=true, frame=single, framerule=0.3pt,
+  showstringspaces=false
+}
+
+\title{C\'alculo de la magnetizaci\'on en Mn$_3$NiN (111)\\
+mediante el m\'etodo de sobrerrelajaci\'on sucesiva (SOR)}
+\author{Lezly Mart\'inez\\[2pt]
+\small F\'isica Computacional I\\
+\small Docente: Nestor Arias}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Se implementa el m\'etodo de sobrerrelajaci\'on sucesiva (SOR) para resolver las
+ecuaciones autoconsistentes de campo medio de una monocapa de Mn$_3$NiN
+orientada seg\'un el plano (111), cuyos \'atomos de Mn forman una red de Kagome.
+Se construye la red con condiciones peri\'odicas, se analiza la convergencia del
+m\'etodo en funci\'on del par\'ametro $\omega$ y de la temperatura, se verifica el
+estado antiferromagn\'etico no colineal de $120^\circ$, se estima la temperatura
+de N\'eel $\TN\approx 2J/3$ y se estudia la respuesta a un campo externo.
+Con $L=6$ ($N=108$ sitios) y $T=0.5$, el valor \'optimo es $\omega\approx1.8$
+partiendo de espines aleatorios, con un ahorro de aproximadamente $4.5$ veces
+en iteraciones respecto a Gauss--Seidel.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\input{sec_01_introduccion}
+\input{sec_02_teoria}
+\input{sec_03_parteA}
+\input{sec_04_parteB}
+\input{sec_05_parteC}
+\input{sec_06_discusion}
+\input{sec_07_conclusiones}
+\appendix
+\input{sec_08_apendice}
+
+\end{document}

@@ -1,0 +1,101 @@
+\section{Marco te\'orico}
+
+\subsection{Campo medio y funci\'on de Langevin}
+
+Un esp\'in cl\'asico de m\'odulo unidad, con direcci\'on $\hat n$, sometido a un
+campo $\hb$ tiene energ\'ia $E=-\hb\cdot\hat n$. Con $x=|\hb|/T$ y $\theta$ el
+\'angulo polar respecto al campo, la funci\'on de partici\'on es
+\begin{equation}
+  Z=\int e^{x\cos\theta}\,d\Omega
+   =2\pi\int_{-1}^{1}e^{xu}\,du
+   =4\pi\,\frac{\sinh x}{x},
+\end{equation}
+y el promedio de la proyecci\'on sobre el campo resulta
+\begin{equation}
+  \langle\cos\theta\rangle=\frac{\partial\ln Z}{\partial x}
+  =\coth x-\frac1x\equiv\Lang(x).
+\end{equation}
+La funci\'on $\Lang$ es mon\'otona, impar y acotada, con
+$\Lang(x)=x/3-x^3/45+\dots$ para $x\to0$ y $\Lang\to1$ para $x\to\infty$.
+
+En la aproximaci\'on de campo medio cada esp\'in ve el campo efectivo creado por
+el promedio de sus primeros vecinos,
+\begin{equation}
+  \Heff^{(i)}=-J\sum_{j\in\mathrm{NN}(i)}\mb_j+\Hext,
+  \qquad
+  \mb_i=\Lang\!\left(\frac{|\Heff^{(i)}|}{T}\right)\frac{\Heff^{(i)}}{|\Heff^{(i)}|}.
+  \label{eq:mf}
+\end{equation}
+Como $J>0$, el campo efectivo apunta en sentido contrario a la suma de los
+vecinos, lo que favorece el orden antiferromagn\'etico.
+
+\subsection{Formulaci\'on de punto fijo y m\'etodos iterativos}
+
+Sea $\mathbf m=(\mb_1,\dots,\mb_N)\in\mathbb R^{2N}$ y
+$F_i(\mathbf m)=\Lang(|\Heff^{(i)}|/T)\,\Heff^{(i)}/|\Heff^{(i)}|$. El sistema
+\eqref{eq:mf} es el problema de punto fijo $\mathbf m=F(\mathbf m)$. Los m\'etodos
+considerados son:
+\begin{align}
+  \text{Jacobi:}\quad & \mb_i^{(k+1)}=F_i(\mathbf m^{(k)}),\\
+  \text{Gauss--Seidel:}\quad & \mb_i^{GS}=F_i\big(\mb_1^{(k+1)},\dots,\mb_{i-1}^{(k+1)},\mb_i^{(k)},\mb_{i+1}^{(k)},\dots\big),\\
+  \text{SOR:}\quad & \mb_i^{(k+1)}=(1-\omega)\,\mb_i^{(k)}+\omega\,\mb_i^{GS}.
+\end{align}
+Con $\omega=1$ se recupera Gauss--Seidel. Si $\mathbf m^*$ es un punto fijo,
+entonces $(1-\omega)\mb^*_i+\omega\mb^*_i=\mb^*_i$ para cualquier $\omega$: SOR
+cambia la velocidad de convergencia, no la soluci\'on. Geom\'etricamente,
+$\mb_i^{new}=\mb_i+\omega(\mb_i^{GS}-\mb_i)$ es un punto de la recta que une
+$\mb_i$ con $\mb_i^{GS}$, que se rebasa cuando $\omega>1$.
+
+El criterio de parada es
+\begin{equation}
+  \max_i\left|\mb_i^{(k+1)}-\mb_i^{(k)}\right|<\epsilon .
+\end{equation}
+
+\subsection{An\'alisis de convergencia (linealizado)}
+
+Cerca de un punto fijo el error evoluciona con el jacobiano
+$G=F'(\mathbf m^*)$, cuya diagonal es nula porque ning\'un sitio es vecino de s\'i
+mismo. Descomponiendo $G=\mathsf L+\mathsf U$ (parte triangular inferior y
+superior estrictas), las matrices de iteraci\'on son
+\begin{equation}
+  T_{GS}=(I-\mathsf L)^{-1}\mathsf U,\qquad
+  T_\omega=(I-\omega\mathsf L)^{-1}\big[(1-\omega)I+\omega\,\mathsf U\big],
+\end{equation}
+y el m\'etodo converge localmente si $\rho(T_\omega)<1$, con error
+$\propto\rho^k$. El n\'umero de iteraciones hasta alcanzar $\epsilon$ es
+\begin{equation}
+  k\approx\frac{\ln(\epsilon/\delta_0)}{\ln\rho}\propto\frac1{-\ln\rho}.
+\end{equation}
+
+\paragraph{Cota de Kahan.} Como $(I-\omega\mathsf L)$ y $(1-\omega)I+\omega\mathsf U$ son
+triangulares, $\det T_\omega=(1-\omega)^{2N}$, de modo que al menos un autovalor
+cumple $|\lambda|\ge|1-\omega|$. Por tanto $\rho(T_\omega)\ge|1-\omega|$ y el
+m\'etodo solo puede converger si $0<\omega<2$.
+
+\paragraph{Fase desordenada ($\mb=0$).} Para $\mb\approx0$ se tiene
+$\Lang(x)\approx x/3$, luego
+\begin{equation}
+  F(\mathbf m)\approx-\frac{J}{3T}A\,\mathbf m,
+\end{equation}
+con $A$ la matriz de adyacencia de la red de Kagome, cuyos autovalores est\'an en
+$[-2,4]$ (con una banda plana en $-2$). La iteraci\'on equivale a resolver
+$(I+cA)\mathbf m=0$ con $c=J/(3T)$. Esta matriz es sim\'etrica definida positiva
+si y solo si $1-2c>0$, es decir, si $T>2J/3$. En ese caso, por el teorema de
+Ostrowski--Reich, SOR converge para todo $0<\omega<2$. El autovalor m\'as peque\~no,
+\begin{equation}
+  \lambda_{\min}=1-\frac{2J}{3T}\ \propto\ (T-T_N),
+\end{equation}
+tiende a cero en $T_N^+$, el n\'umero de condici\'on diverge y $\rho\to1$.
+Esto es el \emph{critical slowing down}.
+
+\paragraph{Temperatura de N\'eel.} En el estado de $120^\circ$ los dos vecinos de un
+sitio en un tri\'angulo suman $-\mb_i$, de modo que la suma de sus cuatro vecinos
+es $-2\mb_i$ y $\Heff=2J\mb_i$. La condici\'on de autoconsistencia es
+\begin{equation}
+  m=\Lang\!\left(\frac{2Jm}{T}\right)\ \Rightarrow\
+  m^2=\frac{15T^2}{8}\,(2-3T)\approx\frac52\left(\frac23-T\right),
+  \qquad T_N=\frac{2J}{3}\approx0.667 ,
+  \label{eq:TN}
+\end{equation}
+donde se us\'o el desarrollo $\Lang(x)\approx x/3-x^3/45$. El resultado muestra
+adem\'as el exponente de campo medio $\beta=1/2$.

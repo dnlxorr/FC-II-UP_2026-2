@@ -1,0 +1,1150 @@
+\documentclass[11pt,a4paper]{article}
+
+% ------------------------------------------------------------------
+% Paquetes
+% ------------------------------------------------------------------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{amsmath,amssymb,bm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs,array,multirow}
+\usepackage[table]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% ------------------------------------------------------------------
+% Idioma (nombres en español a mano)
+% ------------------------------------------------------------------
+\renewcommand{\figurename}{Figura}
+\renewcommand{\tablename}{Tabla}
+\renewcommand{\contentsname}{Contenido}
+\renewcommand{\refname}{Referencias}
+\renewcommand{\appendixname}{Apéndice}
+\hyphenpenalty=6000
+\exhyphenpenalty=6000
+\emergencystretch=3em
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+
+% ------------------------------------------------------------------
+% Colores y estilo
+% ------------------------------------------------------------------
+\definecolor{azul}{HTML}{185FA5}
+\definecolor{coral}{HTML}{D85A30}
+\definecolor{verde}{HTML}{1D9E75}
+\definecolor{morado}{HTML}{7F77DD}
+\definecolor{gris}{HTML}{5F5E5A}
+\definecolor{arena}{HTML}{F1EFE8}
+
+\titleformat{\section}{\Large\bfseries\color{azul}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{gris}}{\thesubsection}{0.8em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gris}Tres flechas que no se ponen de acuerdo}
+\fancyhead[R]{\small\color{gris}Física Computacional II}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% Cajas
+\newtcolorbox{idea}{enhanced,breakable,colback=azul!5,colframe=azul,
+  boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title=Idea clave,fonttitle=\bfseries\small,coltitle=white}
+\newtcolorbox{imagen}{enhanced,breakable,colback=verde!5,colframe=verde,
+  boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title=Una imagen para recordar,fonttitle=\bfseries\small,coltitle=white}
+\newtcolorbox{ojo}{enhanced,breakable,colback=coral!6,colframe=coral,
+  boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title=¡Ojo!,fonttitle=\bfseries\small,coltitle=white}
+\newtcolorbox{curioso}{enhanced,breakable,colback=morado!6,colframe=morado,
+  boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title=Dato curioso,fonttitle=\bfseries\small,coltitle=white}
+\newtcolorbox{hallazgo}[1]{enhanced,breakable,colback=arena,colframe=gris,
+  boxrule=0.6pt,arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title=#1,fonttitle=\bfseries\small,coltitle=white}
+
+% Código
+\lstset{basicstyle=\ttfamily\footnotesize,keywordstyle=\color{azul}\bfseries,
+  commentstyle=\color{verde},stringstyle=\color{coral},language=Python,
+  frame=single,rulecolor=\color{gris!40},backgroundcolor=\color{arena!60},
+  breaklines=true,columns=fullflexible,xleftmargin=4pt,xrightmargin=4pt}
+
+% Atajos
+\newcommand{\m}{\mathbf{m}}
+\newcommand{\Heff}{\mathbf{H}_{\mathrm{eff}}}
+\newcommand{\Hext}{\mathbf{H}_{\mathrm{ext}}}
+\newcommand{\mbar}{\bar m}
+
+\begin{document}
+
+% ==================================================================
+% PORTADA
+% ==================================================================
+\begin{titlepage}
+\centering
+{\large\scshape Universidad de Pamplona\par}
+{\normalsize Facultad de Ciencias Básicas $\cdot$ Programa de Física\par}
+\vspace{0.4cm}
+{\normalsize Física Computacional II $\cdot$ Actividad computacional\par}
+\vspace{2.2cm}
+{\color{azul}\rule{\linewidth}{0.8pt}\par}
+\vspace{0.4cm}
+{\Huge\bfseries Tres flechas que no se\\[4pt] ponen de acuerdo\par}
+\vspace{0.5cm}
+{\Large Magnetización de la capa de kagome (111) del Mn$_3$NiN\\
+calculada con sobrerrelajación sucesiva (SOR)\par}
+\vspace{0.4cm}
+{\color{azul}\rule{\linewidth}{0.8pt}\par}
+\vspace{1.6cm}
+\includegraphics[width=0.62\linewidth]{figuras/fig4_espines.png}\par
+\vspace{1.6cm}
+{\large Sebastián Vargas\par}
+\vspace{0.3cm}
+{\normalsize 3 de diciembre de 2026\par}
+\vfill
+\end{titlepage}
+
+% ==================================================================
+% RESUMEN
+% ==================================================================
+\section*{Resumen}
+\addcontentsline{toc}{section}{Resumen}
+
+En una capa (111) del Mn$_3$NiN los átomos de manganeso forman una red de kagome:
+triángulos que se tocan por las puntas. Cada momento magnético quiere apuntar al revés que
+sus vecinos, pero en un triángulo eso es imposible para los tres a la vez. Este informe
+resuelve ese «conflicto» con la aproximación de campo medio clásico, que convierte el problema
+en $108$ ecuaciones vectoriales no lineales acopladas, y las resuelve iterando con el método de
+sobrerrelajación sucesiva (SOR) en una supercelda de $6\times6$ celdas con fronteras periódicas.
+
+Antes de calcular se deducen a mano varios resultados que sirven de control: el estado de
+$120^\circ$, la temperatura de Néel de campo medio $T_N=2J/3$, el exponente $\beta=1/2$ y las
+susceptibilidades $\chi=1/(6J)$ (fase ordenada) y $\chi=1/(3T+4J)$ (fase paramagnética).
+Los resultados numéricos los reproducen: partiendo de una configuración ordenada se obtiene
+$\mbar=0.599839$ a $T=0.5$ (igual a la teoría en las seis cifras), $T_N\approx0.6675$ por ajuste
+(teoría $0.6667$) y $\chi=0.1667$ en la fase ordenada. El parámetro óptimo es $\omega\approx1.4$
+con arranque ordenado; con arranques aleatorios el menor promedio está en $\omega=1.8$, y el
+método deja de converger en $\omega=2$.
+
+El hallazgo más interesante es que, con el arranque aleatorio que propone el taller, SOR no
+llega al estado de $120^\circ$ perfecto, sino a estados \emph{atascados} con defectos. Se muestra
+que tienen mayor energía libre de campo medio que el estado ordenado (por ejemplo
+$-0.0493$ frente a $-0.0516$ por sitio) y que el método no puede salir de ellos porque cada paso
+de Gauss--Seidel solo puede bajar esa energía libre.
+
+\vspace{0.3cm}
+\tableofcontents
+\newpage
+
+% ==================================================================
+\section{La pregunta del taller}
+% ==================================================================
+
+Imagine tres personas sentadas en triángulo, cada una con ganas de llevarles la contraria a las
+otras dos. Por mucho que lo intenten, no hay forma de que las tres lo logren. Algo parecido les
+pasa a los átomos de manganeso del Mn$_3$NiN, y esa pequeña tragedia geométrica tiene
+consecuencias medibles: hace que el material sea un antiferromagneto \emph{no colineal}, en el que
+los momentos magnéticos de tres vecinos forman ángulos de $120^\circ$.
+
+El taller propone calcular ese estado en una capa (111) del cristal, usando un modelo sencillo
+(espines clásicos en campo medio) y un método numérico clásico (SOR). Concretamente pide:
+
+\begin{enumerate}[label=\textbf{\Alph*.},leftmargin=*]
+  \item Construir la red de kagome del plano (111) con fronteras periódicas y la lista de los
+        cuatro primeros vecinos de cada átomo.
+  \item Implementar el ciclo SOR para las ecuaciones autoconsistentes de campo medio.
+  \item Hacer cuatro experimentos numéricos: (C1) buscar el mejor $\omega$; (C2) verificar el
+        estado magnético ($\mathbf M\approx0$, ángulos de $120^\circ$, mapa de flechas);
+        (C3) obtener $\mbar(T)$ y estimar la temperatura de Néel; (C4) aplicar un campo externo.
+\end{enumerate}
+\noindent y responder tres preguntas de discusión.
+
+\paragraph{Hoja de ruta.} La Sección~\ref{sec:fisica} cuenta la física desde cero; la
+Sección~\ref{sec:campomedio} construye el modelo y deduce todo lo que se puede predecir con lápiz
+y papel; la Sección~\ref{sec:metodo} explica el método numérico con un ejemplo de juguete; la
+Sección~\ref{sec:implementacion} describe el código; la Sección~\ref{sec:resultados} presenta los
+resultados; y las Secciones~\ref{sec:discusion} y~\ref{sec:conclusiones} discuten y concluyen.
+
+\paragraph{Unidades.} Se usan unidades reducidas $k_B=1$, $\mu=1$ y $J=1$: la temperatura se
+mide en unidades de $J/k_B$ y el campo en unidades de $J/\mu$. No cambia la física, solo la
+escala de las reglas con que se mide, como medir distancias atómicas en radios de Bohr.
+
+% ==================================================================
+\section{El escenario físico}\label{sec:fisica}
+% ==================================================================
+
+\subsection{Del cubo al plano kagome}
+
+El Mn$_3$NiN es una \emph{antiperovskita} cúbica. En una perovskita común (como el SrTiO$_3$)
+los átomos de oxígeno ocupan los centros de las caras del cubo; en la antiperovskita los papeles
+se invierten: el níquel está en los vértices, el nitrógeno en el centro y los tres manganesos en
+los centros de las caras, formando un octaedro alrededor del nitrógeno. Para el magnetismo de
+este modelo solo importan los Mn.
+
+Si se corta el cristal perpendicular a la diagonal del cubo (el plano de índices de Miller
+(111)) y se miran los Mn de una sola capa, aparece una red de triángulos equiláteros que
+comparten vértices: la red de \emph{kagome}, nombre japonés de un tejido de cestería
+(Figura~\ref{fig:red}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.62\linewidth]{figuras/fig1_red_kagome.png}
+  \caption{Supercelda de $6\times6$ celdas de la red de kagome ($N=108$ átomos de Mn).
+  Los colores distinguen las tres subredes; la línea discontinua es una celda unitaria y las
+  flechas son los vectores base $\mathbf a_1$ y $\mathbf a_2$. Los enlaces que atraviesan la
+  frontera periódica no se dibujan.}
+  \label{fig:red}
+\end{figure}
+
+Matemáticamente, la kagome es una red triangular con tres átomos por celda. Los vectores base
+y las posiciones de los átomos dentro de la celda son
+\begin{equation}
+  \mathbf a_1=(1,0),\qquad \mathbf a_2=\Bigl(\tfrac12,\tfrac{\sqrt3}{2}\Bigr),\qquad
+  \mathbf r_A=\mathbf 0,\quad \mathbf r_B=\tfrac12\mathbf a_1,\quad \mathbf r_C=\tfrac12\mathbf a_2 .
+  \label{eq:base}
+\end{equation}
+El átomo de la subred $s$ en la celda $(n_1,n_2)$ está en $n_1\mathbf a_1+n_2\mathbf a_2+\mathbf r_s$.
+Los tres átomos de una celda forman un triángulo de lado $1/2$ que apunta hacia arriba; entre
+celdas vecinas aparece otro triángulo, hacia abajo. Cada átomo es vértice de exactamente dos
+triángulos (uno de cada tipo) y en cada uno tiene dos vecinos: por eso tiene \textbf{cuatro
+primeros vecinos}.
+
+Contar bien ayuda más adelante. En una supercelda de $L\times L$ celdas hay
+\begin{equation}
+  N = 3L^2 \text{ sitios},\qquad N_\triangle=2L^2=\tfrac23 N \text{ triángulos},\qquad
+  N_{\text{enlaces}}=\tfrac{4N}{2}=2N=3N_\triangle .
+  \label{eq:conteo}
+\end{equation}
+La última igualdad dice que \textbf{cada enlace pertenece a un solo triángulo}: los triángulos
+reparten los enlaces sin repetir ninguno. Para $L=6$: $108$ sitios, $72$ triángulos y $216$
+enlaces.
+
+\subsection{Imanes atómicos y la regla del intercambio}
+
+Cada Mn se comporta como una brújula diminuta: tiene un momento magnético, que se representa
+con un vector. Dos momentos vecinos interactúan mediante el \emph{intercambio}, un efecto de origen
+cuántico (principio de Pauli más repulsión eléctrica entre electrones) cuyo resultado neto se
+resume en una energía proporcional al producto escalar de los dos vectores. Con espines clásicos
+de longitud uno, $\mathbf S_i$, la energía del sistema es
+\begin{equation}
+  E = J\sum_{\langle ij\rangle}\mathbf S_i\cdot\mathbf S_j \;-\; \Hext\cdot\sum_i\mathbf S_i ,
+  \label{eq:hamiltoniano}
+\end{equation}
+donde $\langle ij\rangle$ recorre cada par de primeros vecinos una sola vez y $\Hext$ es un campo
+externo. Como $\mathbf S_i\cdot\mathbf S_j=\cos\theta_{ij}$, con $J>0$ la energía de un par es
+mínima cuando $\theta_{ij}=180^\circ$: los vecinos \emph{quieren} ser opuestos. Eso es el
+antiferromagnetismo, y es el caso del Mn$_3$NiN.
+
+\subsection{Frustración: por qué salen $120^\circ$}
+
+En un triángulo los tres átomos son vecinos entre sí. Si $\mathbf S_a$ apunta arriba y
+$\mathbf S_b$ abajo, $\mathbf S_c$ no puede ser opuesto a los dos a la vez. Esa imposibilidad se
+llama \textbf{frustración geométrica}. ¿Cuál es el mejor compromiso? No hace falta adivinar.
+Llamemos $\mathbf S_\triangle=\mathbf S_a+\mathbf S_b+\mathbf S_c$ al espín total del triángulo y
+desarrollemos su cuadrado:
+\begin{equation}
+  |\mathbf S_\triangle|^2
+  = \underbrace{|\mathbf S_a|^2+|\mathbf S_b|^2+|\mathbf S_c|^2}_{=\,3}
+  + 2\,(\mathbf S_a\!\cdot\!\mathbf S_b+\mathbf S_b\!\cdot\!\mathbf S_c+\mathbf S_c\!\cdot\!\mathbf S_a).
+\end{equation}
+Despejando, la energía de intercambio del triángulo queda escrita solo con su espín total:
+\begin{equation}
+  E_\triangle = J(\mathbf S_a\!\cdot\!\mathbf S_b+\mathbf S_b\!\cdot\!\mathbf S_c+\mathbf S_c\!\cdot\!\mathbf S_a)
+  = \frac J2\Bigl(|\mathbf S_\triangle|^2-3\Bigr).
+  \label{eq:triangulo}
+\end{equation}
+Como cada enlace está en un único triángulo (ecuación~\ref{eq:conteo}), la energía total sin
+campo es simplemente la suma de~\eqref{eq:triangulo} sobre todos los triángulos. Con $J>0$ y
+$|\mathbf S_\triangle|^2\ge0$, la energía mínima se alcanza cuando \textbf{todos los triángulos
+suman cero}. Y tres vectores unitarios que suman cero forman un triángulo equilátero cerrado:
+si $\mathbf S_a+\mathbf S_b=-\mathbf S_c$, entonces $2+2\cos\theta_{ab}=1$, o sea
+$\cos\theta_{ab}=-\tfrac12$ y $\theta_{ab}=120^\circ$ (y lo mismo para los otros pares).
+
+\begin{imagen}
+Tres personas jalan una argolla con cuerdas de la misma fuerza. Si la argolla no se mueve, las
+tres cuerdas forman ángulos de $120^\circ$: es la única forma de que tres fuerzas iguales sumen
+cero. Cada momento magnético del triángulo «jala» con la misma fuerza, y el reparto más justo de
+la incomodidad es el de la argolla quieta.
+\end{imagen}
+
+\subsection{Muchas maneras de ser feliz: la degeneración}
+
+La condición «todos los triángulos suman cero» no fija una única configuración. Está el patrón
+$\mathbf q=0$, en el que todos los A apuntan igual, todos los B igual y todos los C igual (el de
+la portada, panel derecho); está el patrón $\sqrt3\times\sqrt3$, con una celda más grande; y hay
+además una cantidad enorme de otros, porque se pueden girar grupos de espines alrededor de un
+hexágono sin romper ningún triángulo. Este exceso de estados de igual energía, llamado
+\emph{degeneración macroscópica}, es la marca de fábrica de la kagome y explica varios resultados
+de la Sección~\ref{sec:resultados}. Las fluctuaciones térmicas favorecen ciertos estados
+coplanares por encima de otros, un efecto conocido como «orden por desorden»~\cite{chalker1992}.
+
+\begin{curioso}
+La degeneración se puede «ver» en el álgebra lineal. Si $A$ es la matriz de vecindad
+($A_{ij}=1$ si $i$ y $j$ son vecinos) y $B$ la matriz que dice a qué triángulos pertenece cada
+sitio, se cumple $A=B^{\mathsf T}B-2I$. Un vector con $B\mathbf v=0$ (todos los triángulos suman
+cero) es autovector de $A$ con autovalor exactamente $-2$. Como hay $N_\triangle=\tfrac23N$
+triángulos, existen al menos $N/3$ de esos vectores: una \emph{banda plana}. En nuestra
+supercelda el código encontró que el autovalor $-2$ aparece $37$ veces ($=N/3+1$; el modo extra
+viene de que la banda plana toca a una banda dispersiva en el centro de la zona de Brillouin), y
+que el autovalor máximo es $4$, el del modo uniforme.
+\end{curioso}
+
+\subsection{Lo que el modelo deja fuera}
+
+Conviene decirlo desde el principio para no confundir el modelo con el material:
+\begin{itemize}[leftmargin=*]
+  \item El Mn$_3$NiN real es tridimensional y sus capas kagome están acopladas entre sí; aquí se
+        estudia una capa aislada.
+  \item El material real ordena en dos variantes de la estructura de $120^\circ$, llamadas
+        $\Gamma_{4g}$ y $\Gamma_{5g}$, que se diferencian por un giro común de todos los momentos
+        dentro del plano~\cite{torres2022}. La energía~\eqref{eq:hamiltoniano} no cambia si se
+        giran todos los espines juntos, así que el modelo no puede distinguirlas: para eso hace
+        falta anisotropía magnética (acoplamiento espín--órbita).
+  \item Los espines se tratan como vectores clásicos, sin cuantización.
+\end{itemize}
+
+% ==================================================================
+\section{Del problema de muchos cuerpos a una ecuación por átomo}\label{sec:campomedio}
+% ==================================================================
+
+\subsection{La temperatura agita las flechas}
+
+A temperatura finita las flechas no están quietas: tiemblan. La física estadística dice que una
+configuración de energía $E$ aparece con probabilidad proporcional al factor de Boltzmann
+$e^{-E/T}$ (con $k_B=1$). Por eso ya no tiene sentido preguntar hacia dónde apunta un momento en
+un instante, sino hacia dónde apunta \emph{en promedio}: $\m_i=\langle\mathbf S_i\rangle$, un vector
+de longitud entre $0$ (tiembla tanto que no apunta a ningún lado) y $1$ (apunta firme).
+
+\subsection{Un solo espín en un campo: la función de Langevin}
+
+Empecemos por el caso más simple: un espín unitario, libre de apuntar en cualquier dirección del
+espacio, dentro de un campo $\mathbf H$. Su energía es $-\mathbf H\cdot\mathbf S=-H\cos\theta$.
+Con $x\equiv H/T$ y $u=\cos\theta$, la función de partición es
+\begin{equation}
+  Z(x)=\int_0^{2\pi}\!d\phi\int_0^{\pi}\!e^{x\cos\theta}\sin\theta\,d\theta
+      = 2\pi\int_{-1}^{1}e^{xu}\,du=\frac{4\pi\sinh x}{x}.
+\end{equation}
+El promedio de la componente a lo largo del campo es la derivada de $\ln Z$:
+\begin{equation}
+  \langle\cos\theta\rangle=\frac{d\ln Z}{dx}=\frac{d}{dx}\bigl[\ln\sinh x-\ln x\bigr]
+  =\coth x-\frac1x\equiv L(x),
+  \label{eq:langevin}
+\end{equation}
+la \textbf{función de Langevin}, introducida en 1905 para explicar el paramagnetismo~\cite{langevin1905}.
+Las componentes perpendiculares se promedian a cero por simetría, de modo que
+$\langle\mathbf S\rangle = L(H/T)\,\hat{\mathbf H}$. Sus dos límites tienen sentido físico claro:
+\begin{itemize}[leftmargin=*]
+  \item $x\to\infty$ (campo fuerte o $T$ baja): $L\to1$, el espín se alinea del todo.
+  \item $x\to0$ (campo débil o $T$ alta): $L(x)=\tfrac x3-\tfrac{x^3}{45}+\dots$, respuesta lineal
+        (ley de Curie). El código usa $L\approx x/3$ cuando $x<10^{-6}$, porque ahí
+        $\coth x$ y $1/x$ son números enormes y casi iguales, y restarlos pierde cifras.
+\end{itemize}
+
+\begin{ojo}
+La función de Langevin corresponde a espines que pueden apuntar en las tres dimensiones, pero el
+código evoluciona vectores de dos componentes. No es una contradicción: si el campo efectivo está
+en el plano, el promedio de un espín 3D también lo está. El modelo equivale a espines de
+Heisenberg cuyos promedios quedan en el plano. Si los espines fueran estrictamente planos
+(modelo XY), la función correcta sería $I_1(x)/I_0(x)$, con pendiente inicial $1/2$ en vez de
+$1/3$, y la temperatura de Néel de campo medio pasaría a ser $J$ en vez de $2J/3$.
+\end{ojo}
+
+\subsection{El truco del campo medio}
+
+En la red, el espín $i$ no siente un campo fijo: siente a sus vecinos, que también tiemblan. Para
+resolverlo exactamente habría que promediar sobre todas las orientaciones de los $N$ espines a la
+vez. La aproximación de campo medio, cuya idea se remonta al «campo molecular» de Weiss
+(1907)~\cite{weiss1907} y que se presenta con detalle en textos como~\cite{blundell2001}, consiste en escribir cada espín como su promedio más una fluctuación,
+$\mathbf S_j=\m_j+\delta\mathbf S_j$, y despreciar el producto de fluctuaciones de dos vecinos:
+\begin{equation}
+  \mathbf S_i\cdot\mathbf S_j
+  = \m_i\cdot\mathbf S_j+\mathbf S_i\cdot\m_j-\m_i\cdot\m_j
+  +\underbrace{\delta\mathbf S_i\cdot\delta\mathbf S_j}_{\text{se desprecia}} .
+\end{equation}
+Lo que queda es lineal en cada espín, y la parte de la energía que contiene al espín $i$ toma la
+forma de un espín en un campo:
+\begin{equation}
+  E_i=-\mathbf S_i\cdot\mathbf{H}_{\mathrm{eff},i},\qquad
+  \mathbf{H}_{\mathrm{eff},i}=-J\!\!\sum_{j\in\mathrm{NN}(i)}\!\!\m_j+\Hext .
+  \label{eq:heff}
+\end{equation}
+El signo menos traduce el antiferromagnetismo: los vecinos empujan al espín $i$ en sentido
+contrario al suyo. Aplicando~\eqref{eq:langevin} a cada sitio se obtiene el sistema que hay que
+resolver:
+\begin{equation}
+  \boxed{\;\m_i = L\!\left(\frac{|\mathbf{H}_{\mathrm{eff},i}|}{T}\right)\frac{\mathbf{H}_{\mathrm{eff},i}}{|\mathbf{H}_{\mathrm{eff},i}|},
+  \qquad i=1,\dots,N.\;}
+  \label{eq:autoconsistente}
+\end{equation}
+Es un problema del tipo «huevo y gallina»: para conocer $\m_i$ hay que conocer el campo, y para
+conocer el campo hay que conocer a los vecinos, entre cuyos vecinos está $\m_i$. Son $N$
+ecuaciones vectoriales no lineales y acopladas (216 incógnitas para $N=108$), sin solución
+cerrada en general. Siempre existe la solución trivial $\m_i=0$ si $\Hext=0$; la pregunta es
+cuándo aparecen soluciones ordenadas.
+
+\paragraph{Qué se pierde.} Se ignoran las correlaciones: que si un vecino tiembla hacia un lado,
+eso influya en el espín $i$. Es una aproximación buena cuando cada sitio tiene muchos vecinos;
+en una red 2D con solo cuatro vecinos y frustración es más tosca, y tiende a sobreestimar la
+temperatura de orden.
+
+\subsection{Lo que se puede predecir con lápiz y papel}
+
+\paragraph{El estado de $120^\circ$ y $T_N$.} Cada sitio está en dos triángulos. Si en cada uno
+los tres promedios suman cero, los otros dos espines de cada triángulo suman $-\m_i$, así que
+\begin{equation}
+  \sum_{j\in\mathrm{NN}(i)}\m_j=-2\m_i
+  \quad\Longrightarrow\quad
+  \mathbf{H}_{\mathrm{eff},i}=2J\,\m_i\qquad(\Hext=0).
+  \label{eq:heff120}
+\end{equation}
+El campo efectivo resulta \emph{paralelo} al propio momento, que es justo lo que necesita una
+solución. La ecuación~\eqref{eq:autoconsistente} se reduce a una sola ecuación escalar para el
+módulo $m=|\m_i|$, el mismo en todos los sitios:
+\begin{equation}
+  m=L\!\left(\frac{2Jm}{T}\right).
+  \label{eq:escalar}
+\end{equation}
+Cualquier configuración con todos los triángulos en cero es solución con el mismo $m(T)$.
+Cerca de la transición $m$ es pequeño y se usa $L(x)\approx x/3-x^3/45$:
+\begin{equation}
+  m\approx\frac{2Jm}{3T}-\frac{1}{45}\Bigl(\frac{2Jm}{T}\Bigr)^3
+  \quad\Longrightarrow\quad
+  1=\frac{2J}{3T}-\frac{8J^3m^2}{45T^3}.
+\end{equation}
+Con $m\to0$ aparece la temperatura de Néel de campo medio,
+\begin{equation}
+  \boxed{\;T_N=\frac{2J}{3}\approx0.6667\;}
+  \label{eq:TN}
+\end{equation}
+y, despejando $m^2$ cerca de $T_N$ (donde $T^2\approx4J^2/9$),
+\begin{equation}
+  m^2\approx\frac{5}{2}\,\frac{T_N-T}{J}
+  \qquad\Longrightarrow\qquad m\propto(T_N-T)^{1/2},
+  \label{eq:beta}
+\end{equation}
+el exponente crítico de campo medio $\beta=1/2$. La ecuación~\eqref{eq:beta} da además una forma
+de medir $T_N$: graficar $m^2$ contra $T$ y buscar dónde corta el eje, con pendiente esperada
+$-5/2$.
+
+\paragraph{Respuesta a un campo en la fase ordenada.} Supongamos que todos los triángulos tienen
+la misma suma $\mathbf s$. Como $\sum_{j}\m_j=(\mathbf s-\m_i)+(\mathbf s-\m_i)$, el campo
+efectivo es $\mathbf{H}_{\mathrm{eff},i}=2J\m_i-2J\mathbf s+\Hext$. Si se elige $\mathbf s=\Hext/(2J)$, el campo
+vuelve a ser $2J\m_i$: se cumple otra vez~\eqref{eq:escalar} y \emph{el módulo de los momentos
+no cambia}; solo se inclinan. Cada sitio está en dos triángulos y hay $2N/3$ triángulos, así que
+$\sum_i\m_i=\tfrac12\cdot\tfrac{2N}{3}\,\mathbf s$, y
+\begin{equation}
+  \mathbf M=\frac1N\sum_i\m_i=\frac{\mathbf s}{3}=\frac{\Hext}{6J}
+  \quad\Longrightarrow\quad
+  \chi_{\text{ord}}=\frac{1}{6J}\approx0.1667,
+  \label{eq:chiord}
+\end{equation}
+independiente de la temperatura. Con $H=0.2$, la suma de cada triángulo debe valer $0.1$.
+
+\paragraph{Respuesta en la fase paramagnética.} Para $T>T_N$ y campo débil, $\m$ es uniforme y
+pequeño; con cuatro vecinos $\Heff=\Hext-4J\m$ y $L(x)\approx x/3$:
+\begin{equation}
+  \m=\frac{\Hext-4J\m}{3T}
+  \quad\Longrightarrow\quad
+  \chi_{\text{para}}=\frac{1}{3T+4J},
+  \label{eq:chipara}
+\end{equation}
+una ley de Curie--Weiss con temperatura de Weiss negativa ($-4J/3$), típica de antiferromagnetos.
+En $T=T_N$ las dos expresiones valen $1/(6J)$: la susceptibilidad es continua.
+
+\subsection{Una brújula para comparar soluciones: la energía libre}
+
+Si el sistema~\eqref{eq:autoconsistente} tiene varias soluciones, ¿cuál es la «buena»? La
+aproximación de campo medio viene acompañada de una energía libre que lo decide. Para un estado
+$\{\m_i\}$ se define
+\begin{equation}
+  F=J\!\sum_{\langle ij\rangle}\!\m_i\cdot\m_j-\Hext\cdot\!\sum_i\m_i
+  +T\sum_i g(|\m_i|),\qquad
+  g(y)=x\,y-\ln\frac{\sinh x}{x},\quad x=L^{-1}(y).
+  \label{eq:energialibre}
+\end{equation}
+El primer término es la energía de los promedios y el último es el costo entrópico de que cada
+espín esté «decidido». Derivando con respecto a $\m_i$, y usando que $g'(y)=x$,
+\begin{equation}
+  \frac{\partial F}{\partial\m_i}
+  =J\!\!\sum_{j\in\mathrm{NN}(i)}\!\!\m_j-\Hext+T\,x_i\,\hat{\m}_i
+  =-\mathbf{H}_{\mathrm{eff},i}+T\,x_i\,\hat{\m}_i=0
+  \;\Longleftrightarrow\;
+  \hat{\m}_i=\hat{\mathbf H}_{\mathrm{eff},i},\;\; |\m_i|=L\!\Bigl(\frac{|\mathbf{H}_{\mathrm{eff},i}|}{T}\Bigr).
+\end{equation}
+Es decir: \textbf{las soluciones de~\eqref{eq:autoconsistente} son exactamente los puntos
+estacionarios de $F$}, y entre dos soluciones el sistema prefiere la de menor $F$. Más aún,
+como $g$ es convexa, la parte de $F$ que depende de un solo $\m_i$ (con los demás fijos) tiene un
+único mínimo, y ese mínimo es justamente la actualización de Gauss--Seidel. Por lo tanto,
+\emph{cada paso de Gauss--Seidel solo puede bajar $F$}. Esto explicará en la
+Sección~\ref{sec:resultados} por qué el método puede quedarse atascado.
+
+\begin{imagen}
+Piense en $F$ como un paisaje con valles. Gauss--Seidel es una canica que solo sabe rodar hacia
+abajo: llega al fondo del valle en el que empezó, aunque haya un valle más profundo al lado.
+\end{imagen}
+
+\subsection{Límites del modelo}
+
+Además de lo dicho en la Sección~\ref{sec:fisica}: según el teorema de Mermin y
+Wagner~\cite{mermin1966}, un sistema estrictamente bidimensional con interacciones de corto
+alcance y simetría de rotación continua no puede tener orden de largo alcance a ninguna
+temperatura mayor que cero. El campo medio predice una $T_N$ porque ignora las fluctuaciones
+que lo destruyen. La $T_N=2J/3$ es entonces una temperatura característica del modelo, no la
+predicción de una transición real en una monocapa aislada. Finalmente, con $108$ sitios hay
+efectos de tamaño finito cerca de $T_N$.
+
+% ==================================================================
+\section{Cómo se resuelve: iterar hasta que nada cambie}\label{sec:metodo}
+% ==================================================================
+
+\subsection{Un ejemplo de juguete: $x=\cos x$}
+
+Antes de las 216 incógnitas, una sola. La ecuación $x=\cos x$ no se puede despejar, pero se puede
+\emph{iterar}: se adivina $x_0$, se calcula $x_1=\cos x_0$, luego $x_2=\cos x_1$, y así hasta que
+el número deje de cambiar. El valor final cumple $x^*=\cos x^*$: es un \textbf{punto fijo}~\cite{burden}. La
+sobrerrelajación modifica el paso así:
+\begin{equation}
+  x_{k+1}=x_k+\omega\,\bigl(\cos x_k-x_k\bigr)=(1-\omega)\,x_k+\omega\cos x_k .
+\end{equation}
+Con $\omega=1$ se acepta la propuesta tal cual; con $\omega>1$ se da un paso más largo; con
+$\omega<1$, uno más corto. La Figura~\ref{fig:coseno} muestra qué pasa partiendo de $x_0=1$.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.5\linewidth]{figuras/fig2_coseno.png}
+  \caption{Iteración relajada de $x=\cos x$ desde $x_0=1$. La línea punteada es la solución
+  $x^*=0.7391$.}
+  \label{fig:coseno}
+\end{figure}
+
+Con $\omega=1$ la sucesión zigzaguea a ambos lados de $0.7391$ y después de 12 pasos todavía va
+en $0.7414$. Con $\omega=0.6$ llega a $0.7391$ en dos pasos. Con $\omega=1.4$ salta entre
+$-0.41$ y $1.45$ sin acercarse nunca. La razón se ve linealizando alrededor de $x^*$: el error
+se multiplica en cada paso por
+\begin{equation}
+  g'(x^*)=1-\omega\,(1+\sin x^*)=1-1.674\,\omega .
+\end{equation}
+Converge si $|g'|<1$, es decir si $0<\omega<1.195$, y lo hace más rápido cuando $g'=0$, en
+$\omega^*=1/1.674\approx0.598$. Moraleja: \textbf{el mejor $\omega$ depende del problema}, puede
+ser menor o mayor que 1, y por eso el taller pide encontrarlo experimentando.
+
+\subsection{Jacobi, Gauss--Seidel y SOR}
+
+Con muchas incógnitas hay dos maneras de dar una vuelta completa:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Jacobi:} se calculan las $N$ propuestas usando solo los valores de la vuelta
+        anterior y al final se actualiza todo a la vez.
+  \item \textbf{Gauss--Seidel (GS):} se recorre sitio por sitio y cada valor nuevo se usa de
+        inmediato para los siguientes. En el código esto ocurre solo, porque \texttt{m[i] = m\_new}
+        sobrescribe el arreglo dentro del mismo barrido.
+\end{itemize}
+SOR toma la propuesta de GS, $\m_i^{GS}$, y la mezcla con el valor viejo:
+\begin{equation}
+  \m_i^{(k+1)}=(1-\omega)\,\m_i^{(k)}+\omega\,\m_i^{GS}
+  =\m_i^{(k)}+\omega\bigl(\m_i^{GS}-\m_i^{(k)}\bigr).
+  \label{eq:sor}
+\end{equation}
+El método nació alrededor de 1950 para sistemas lineales grandes, en la tesis de D.~M.~Young y,
+de forma independiente, en un trabajo de S.~Frankel~\cite{young1971}. Aquí se aplica a un
+problema no lineal, donde los teoremas clásicos no garantizan nada: por eso hay que medir.
+
+\subsection{Lo que dice la teoría lineal por encima de $T_N$}
+
+En la fase paramagnética los $\m_i$ son pequeños y $L(x)\approx x/3$, así que la propuesta de
+GS es lineal: $\m_i^{GS}\approx-\kappa\sum_j A_{ij}\m_j+\Hext/(3T)$, con $\kappa=J/(3T)$. Se está
+resolviendo el sistema lineal $(I+\kappa A)\,\m=\Hext/(3T)$. Como los autovalores de $A$ están entre
+$-2$ y $4$ (recuadro de la banda plana), se deducen tres cosas:
+\begin{enumerate}[leftmargin=*]
+  \item \textbf{Jacobi.} Su matriz de iteración es $-\kappa A$, con radio espectral $4\kappa=4J/(3T)$.
+        Solo converge si $T>4J/3\approx1.33$; entre $T_N$ y $4J/3$ oscila. Con relajación $\omega$
+        los autovalores pasan a ser $1-\omega-\omega\kappa\lambda$, y la condición más exigente
+        ($\lambda=4$) pide $\omega<2/(1+4\kappa)$: por ejemplo $\omega<0.857$ a $T=1$.
+  \item \textbf{GS y SOR.} La matriz $I+\kappa A$ tiene autovalores entre $1-2\kappa$ y $1+4\kappa$;
+        es simétrica y definida positiva si y solo si $\kappa<\tfrac12$, es decir $T>T_N$. Para
+        esas matrices el teorema de Ostrowski--Reich garantiza que SOR converge para todo
+        $0<\omega<2$~\cite{young1971}.
+  \item \textbf{Enlentecimiento crítico.} Cuando $T\to T_N^+$, el autovalor menor $1-2\kappa$ tiende a
+        cero, el problema se vuelve mal condicionado y cualquier método iterativo se frena.
+\end{enumerate}
+Por debajo de $T_N$ el problema deja de ser lineal y hay que estudiarlo numéricamente.
+
+\begin{ojo}
+El criterio de parada del taller, $\max_i|\m_i^{(k+1)}-\m_i^{(k)}|<10^{-6}$, mide cuánto cambió
+el estado, no cuánto le falta. Por la ecuación~\eqref{eq:sor}, el cambio es $\omega$ veces la
+corrección de GS, de modo que con $\omega$ pequeño el criterio se cumple «más fácil». Para las
+comparaciones entre $\omega$ esto introduce un sesgo pequeño, que conviene tener presente.
+\end{ojo}
+
+% ==================================================================
+\section{El código}\label{sec:implementacion}
+% ==================================================================
+
+Todo está en un único programa de Python (NumPy y Matplotlib), escrito de forma simple y
+comentada, que genera todas las figuras y un archivo de texto con todos los números que aparecen
+en este informe.
+
+\subsection{Parte A: la red}
+
+Cada sitio se identifica con la celda $(n_1,n_2)$ y la subred $s\in\{A,B,C\}=\{0,1,2\}$, con
+índice $i=3(n_1L+n_2)+s$. La frontera periódica se consigue tomando $n_1$ y $n_2$ módulo $L$:
+como en el videojuego \emph{Pac-Man}, quien sale por un borde entra por el opuesto. Los vecinos
+salen de los dos triángulos de cada sitio (Tabla~\ref{tab:vecinos}).
+
+\begin{table}[H]
+\centering
+\caption{Regla de vecinos: desplazamiento de celda $(\Delta n_1,\Delta n_2)$ y subred del vecino.}
+\label{tab:vecinos}
+\begin{tabular}{lll}
+\toprule
+Sitio & Triángulo hacia arriba & Triángulo hacia abajo \\
+\midrule
+A & B$(0,0)$, C$(0,0)$ & B$(-1,0)$, C$(0,-1)$ \\
+B & A$(0,0)$, C$(0,0)$ & A$(+1,0)$, C$(+1,-1)$ \\
+C & A$(0,0)$, B$(0,0)$ & A$(0,+1)$, B$(-1,+1)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Las reglas no se dan por buenas: el programa comprueba que cada sitio tiene cuatro vecinos
+distintos, que todos están a distancia $1/2$ (usando la copia periódica más cercana, para validar
+también los enlaces que cruzan la frontera), que si $j$ es vecino de $i$ entonces $i$ es vecino de
+$j$, y que los tres vértices de cada uno de los 72 triángulos son vecinos entre sí.
+
+\begin{lstlisting}
+#Indice de un sitio (frontera periodica con %)
+def indice(n1, n2, s):
+    return 3*((n1 % L)*L + (n2 % L)) + s
+
+#Vecinos de cada subred: (cambio en n1, cambio en n2, subred)
+REGLAS = {0: [(0, 0, 1), (-1, 0, 1), (0, 0, 2), (0, -1, 2)],
+          1: [(0, 0, 0), (1, 0, 0), (0, 0, 2), (1, -1, 2)],
+          2: [(0, 0, 0), (0, 1, 0), (0, 0, 1), (-1, 1, 1)]}
+\end{lstlisting}
+
+\subsection{Parte B: el ciclo SOR}
+
+Se usa el código base del taller sin tocar su lógica. Solo se añadieron dos cosas que no cambian
+el resultado por defecto: un argumento opcional \texttt{m0} para escoger el estado inicial (si no
+se da, se usa el arranque aleatorio con semilla 42 del taller) y una salida temprana si los
+números se vuelven infinitos, lo que pasa cuando el método diverge. El corazón es:
+
+\begin{lstlisting}
+for i in range(N):
+    sum_nn = np.sum(m[neighbors[i]], axis=0)          #vecinos mas recientes
+    H_eff = -J * sum_nn + H_ext                       #campo efectivo
+    H_norm = np.linalg.norm(H_eff)
+    if H_norm > 1e-12:
+        m_gs = langevin(H_norm / T) * (H_eff / H_norm)    #paso Gauss-Seidel
+    else:
+        m_gs = np.zeros(2)
+    m_new = (1.0 - omega) * m[i] + omega * m_gs       #paso SOR
+\end{lstlisting}
+
+\subsection{Tres maneras de empezar}
+
+El estado inicial resultó ser decisivo, así que se usaron tres:
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Semilla 42:} el arranque del taller (ángulos al azar, módulo $0.5$).
+  \item \textbf{Diez semillas más} (1 a 10), con la misma receta, para no sacar conclusiones de
+        una sola corrida.
+  \item \textbf{Arranque ordenado:} A a $90^\circ$, B a $210^\circ$ y C a $330^\circ$ (el patrón
+        $\mathbf q=0$), con módulo $0.5$ y un ruido gaussiano de $0.1$~rad en cada ángulo para no
+        regalarle la respuesta exacta al método.
+\end{itemize}
+
+\subsection{Qué se mide}
+
+\begin{itemize}[leftmargin=*]
+  \item Magnetización neta $\mathbf M=\frac1N\sum_i\m_i$ (suma de vectores).
+  \item Magnetización local $\mbar=\frac1N\sum_i|\m_i|$ (promedio de longitudes).
+  \item Ángulos entre los vectores promedio de las subredes A, B y C (lo que pide el taller).
+  \item La peor suma de un triángulo, $\max_\triangle|\m_a+\m_b+\m_c|$, que debe ser cero en un
+        estado de $120^\circ$, y la dispersión de los ángulos dentro de los triángulos.
+  \item La energía libre~\eqref{eq:energialibre} por sitio, para comparar estados.
+\end{itemize}
+
+\begin{ojo}
+Promediar los tres ángulos dentro de un triángulo \emph{siempre} da $120^\circ$, aunque el estado
+esté lleno de defectos: tres direcciones en un plano dejan tres huecos que suman $360^\circ$, y
+$360/3=120$. Esa medida no prueba nada. Las pruebas que sí discriminan son la suma de cada
+triángulo, la dispersión de los ángulos y la longitud del vector promedio de cada subred.
+\end{ojo}
+
+\subsection{Plan de experimentos}
+
+\begin{table}[H]
+\centering
+\caption{Parámetros usados.}
+\begin{tabular}{ll}
+\toprule
+Parámetro & Valor \\
+\midrule
+Red & $L=6$, $N=108$, $J=1$ \\
+Tolerancia & $\varepsilon=10^{-6}$ \\
+Máximo de iteraciones & $5000$ en C1 y C2 (taller); $20\,000$ en C3, C4 y extras \\
+$\omega$ explorados & $0.6,0.8,\dots,1.8$ y, para el umbral, $1.9$, $1.95$, $2.0$ \\
+Temperaturas (C3) & $0.10$ a $2.50$ en pasos de $0.05$, más $0.61$ a $0.66$ en pasos de $0.01$ \\
+Campo (C4) & $\Hext=(0.2,0)$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==================================================================
+\section{Resultados}\label{sec:resultados}
+% ==================================================================
+
+\subsection{Parte A: la red pasa todas las pruebas}
+
+La supercelda tiene $108$ sitios, $72$ triángulos y $216$ enlaces, como predice la
+ecuación~\eqref{eq:conteo}, y todas las comprobaciones pasan. La matriz de vecindad tiene
+autovalor mínimo $-2.0000$ (repetido $37$ veces) y máximo $4.0000$, como se anticipó en el
+recuadro de la banda plana.
+
+\subsection{C1: en busca del mejor $\omega$}
+
+\begin{table}[H]
+\centering
+\caption{Iteraciones hasta converger a $T=0.5$ sin campo ($\varepsilon=10^{-6}$, máximo 5000).
+«No» indica que no convergió. Las tres últimas filas ubican el umbral de inestabilidad.}
+\label{tab:c1}
+\begin{tabular}{cccc}
+\toprule
+$\omega$ & Semilla 42 & Diez semillas: media (mín--máx) & Arranque ordenado \\
+\midrule
+0.6 & 1563 & 1076 (581--1571) & 126 \\
+0.8 & 918  & 852 (544--1949)  & 87 \\
+1.0 & 484  & 609 (310--1323)  & 63 \\
+1.2 & 321  & 426 (192--825)   & 45 \\
+\rowcolor{azul!8}
+1.4 & 897  & 359 (111--721)   & \textbf{35} \\
+1.6 & 123  & 177 (84--365)    & 47 \\
+1.8 & 146  & \textbf{129} (104--173) & 99 \\
+\midrule
+1.9  & 211 & -- & 208 \\
+1.95 & no  & -- & 423 \\
+2.0  & no  & -- & no \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.55\linewidth]{figuras/fig3_omega.png}
+  \caption{Iteraciones frente a $\omega$ a $T=0.5$ (escala logarítmica). La banda naranja va
+  del mínimo al máximo de las diez semillas aleatorias.}
+  \label{fig:omega}
+\end{figure}
+
+\begin{hallazgo}{Resultado C1}
+\begin{itemize}[leftmargin=*]
+  \item Con el \textbf{arranque ordenado} la curva tiene la forma de «U» típica de SOR y el
+        óptimo es claro: $\boldsymbol{\omega_{\mathrm{opt}}=1.4}$ (35 iteraciones, frente a 63
+        de Gauss--Seidel).
+  \item Con \textbf{arranques aleatorios} el número de iteraciones baja casi siempre al subir
+        $\omega$ y el menor promedio está en $\omega=1.8$ (129). La curva de la semilla 42 es
+        irregular (salta a 897 en $\omega=1.4$) porque, según el $\omega$, el método termina en
+        estados finales \emph{distintos}: no se está comparando la misma carrera (ver C2).
+  \item \textbf{Umbral:} con arranque ordenado, $\omega=1.95$ todavía converge (423 iteraciones)
+        y $\omega=2.0$ no. La semilla 42 ya falla en $1.95$. El límite $\omega<2$ coincide con
+        la teoría lineal.
+\end{itemize}
+En adelante se usa $\omega=1.4$, el óptimo medido sobre una curva limpia.
+\end{hallazgo}
+
+\subsection{C2: ¿qué estado se obtiene?}
+
+\begin{table}[H]
+\centering
+\caption{Estados convergidos a $T=0.5$, $\omega=1.4$, sin campo. Valor teórico de la
+ecuación~\eqref{eq:escalar}: $m=0.599839$.}
+\label{tab:c2}
+\begin{tabular}{lcc}
+\toprule
+ & Arranque aleatorio (semilla 42) & Arranque ordenado \\
+\midrule
+Iteraciones & 897 & 35 \\
+$|\mathbf M|$ & $1.8\times10^{-3}$ & $1.4\times10^{-9}$ \\
+$\mbar$ & 0.586518 & 0.599839 \\
+Rango de $|\m_i|$ & 0.294 a 0.689 & 0.5998 (todos) \\
+Ángulos entre subredes AB / BC / CA & $52.5^\circ$ / $139.1^\circ$ / $168.5^\circ$ & $120.00^\circ$ (los tres) \\
+Longitud del promedio de la subred A & 0.081 & 0.5998 \\
+Ángulos en triángulos (media $\pm$ desv.) & $120.000^\circ\pm13.5^\circ$ & $120.000^\circ\pm0.000^\circ$ \\
+Peor suma de un triángulo & 0.137 & $8.2\times10^{-7}$ \\
+Energía libre $F$ por sitio & $-0.04929$ & $\mathbf{-0.05156}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.92\linewidth]{figuras/fig4_espines.png}
+  \caption{Mapa de los momentos en el plano (111) a $T=0.5$ y $\omega=1.4$. Cada flecha es
+  $\m_i$ dibujado en su sitio, con largo proporcional a $|\m_i|$. (a) Arranque aleatorio:
+  cada triángulo se acomoda a su manera y quedan defectos. (b) Arranque ordenado: el patrón
+  $\mathbf q=0$ perfecto.}
+  \label{fig:espines}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.48\linewidth]{figuras/fig5_histograma.png}
+  \caption{Distribución de $|\m_i|$ en el estado de arranque aleatorio. En el estado ordenado
+  los $108$ valores coinciden en $0.5998$ (línea azul).}
+  \label{fig:histograma}
+\end{figure}
+
+\begin{hallazgo}{Resultado C2}
+\begin{itemize}[leftmargin=*]
+  \item En ambos casos la magnetización neta es prácticamente nula, como se espera de un
+        antiferromagneto.
+  \item El \textbf{arranque ordenado} da el estado de $120^\circ$ exacto: ángulos de
+        $120.00^\circ$, suma de triángulos del orden de la tolerancia y $\mbar=0.599839$,
+        \textbf{igual a la teoría en las seis cifras}. Esto verifica a la vez el código y la
+        deducción de la Sección~\ref{sec:campomedio}.
+  \item El \textbf{arranque aleatorio del taller} no da ese estado. Los ángulos entre subredes
+        son $52^\circ$, $139^\circ$ y $168^\circ$; el vector promedio de la subred A casi se anula
+        ($0.081$), señal de que los A no apuntan todos igual; hay triángulos que no suman cero y
+        momentos de longitudes muy distintas (Figura~\ref{fig:histograma}).
+  \item No es un caso aislado: las \textbf{diez semillas} extra terminan todas en estados de este
+        tipo, con $\mbar$ entre $0.578$ y $0.590$ y energías libres entre $-0.04989$ y
+        $-0.04764$, \textbf{todas mayores} que la del estado ordenado, $-0.05156$.
+\end{itemize}
+\end{hallazgo}
+
+\paragraph{Interpretación.} El arranque aleatorio deja cada región de la red «decidiendo» su
+propio estado de $120^\circ$ (recuérdese que hay muchísimos). Donde dos regiones distintas se
+encuentran quedan triángulos que no pueden cerrar en cero: son los defectos. Esos estados son
+soluciones legítimas de~\eqref{eq:autoconsistente}, es decir, puntos estacionarios de $F$, pero
+no el más profundo. Y como cada paso de Gauss--Seidel solo baja $F$, el método no tiene forma de
+subir la «loma» que los separa del estado ordenado: la canica se queda en su valle. Que haya
+defectos es una deducción de los datos; el mecanismo detallado de cómo se forman no se estudió
+aquí.
+
+\subsection{C3: la magnetización se apaga en $T_N$}
+
+\begin{table}[H]
+\centering
+\caption{Barrido en temperatura con $\omega=1.4$ (selección). «Ord.» y «Al.» son los arranques
+ordenado y aleatorio (semilla 42); «(X)» indica que no convergió en $20\,000$ iteraciones.}
+\label{tab:c3}
+\begin{tabular}{ccccccc}
+\toprule
+$T$ & $\mbar$ ord. & $\mbar$ al. & $m$ teórico & $|\mathbf M|$ al. & Iter. ord. & Iter. al. \\
+\midrule
+0.10 & 0.94493 & 0.94454 & 0.94721 & $5.8\times10^{-3}$ & 43 & 57 \\
+0.20 & 0.88730 & 0.87733 & 0.88730 & $7.4\times10^{-3}$ & 40 & 74 \\
+0.30 & 0.81628 & 0.80371 & 0.81628 & $2.2\times10^{-3}$ & 36 & 113 \\
+0.40 & 0.72588 & 0.70494 & 0.72588 & $3.2\times10^{-3}$ & 35 & 189 \\
+0.50 & 0.59984 & 0.58652 & 0.59984 & $1.8\times10^{-3}$ & 35 & 897 \\
+0.55 & 0.51318 & 0.49743 & 0.51318 & $7.8\times10^{-4}$ & 38 & 419 \\
+0.60 & 0.39660 & 0.38305 & 0.39660 & $2.0\times10^{-4}$ & 54 & 497 \\
+0.62 & 0.33474 & 0.32569 & 0.33474 & $1.2\times10^{-4}$ & 71 & 749 \\
+0.64 & 0.25525 & 0.24446 & 0.25525 & $8.0\times10^{-5}$ & 110 & 7321 \\
+0.65 & 0.20267 & 0.19401 & 0.20267 & $4.2\times10^{-5}$ & 159 & 10340 \\
+0.66 & 0.12873 & 0.12565 & 0.12873 & $1.2\times10^{-5}$ & 350 & 3490 \\
+0.70 & 0.00001 & 0.00000 & 0 & $4.1\times10^{-8}$ & 119 & 107 \\
+0.80 & 0 & 0 & 0 & $7.1\times10^{-9}$ & 40 & 40 \\
+1.00 & 0 & 0 & 0 & $1.4\times10^{-9}$ & 24 & 28 \\
+1.50 & 0 & 0 & 0 & $1.9\times10^{-9}$ & 20 & 23 \\
+2.50 & 0 & 0 & 0 & $6.6\times10^{-9}$ & 19 & 20 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/fig6_temperatura.png}
+  \caption{(a) Magnetización local frente a temperatura: SOR con los dos arranques y la solución
+  de $m=L(2Jm/T)$. (b) Iteraciones necesarias (escala logarítmica). La línea punteada marca
+  $T_N=2J/3$.}
+  \label{fig:temperatura}
+\end{figure}
+
+\begin{hallazgo}{Resultado C3: la temperatura de Néel}
+\begin{itemize}[leftmargin=*]
+  \item $\mbar$ baja de forma continua desde $0.945$ ($T=0.1$) hasta anularse. Con arranque
+        ordenado la simulación \textbf{coincide con la teoría en todos los decimales}
+        mostrados entre $T=0.2$ y $0.66$. A $T=0.1$ y $0.15$ queda unas milésimas por debajo
+        ($0.94493$ frente a $0.94721$). Con arranque aleatorio la curva queda un $1$--$3\,\%$ por
+        debajo, por los defectos de C2.
+  \item \textbf{Estimación por umbral:} el primer $T$ de la malla con $\mbar<10^{-3}$ es $0.70$;
+        como el punto anterior es $0.66$, esto solo dice que $0.66<T_N\le0.70$.
+  \item \textbf{Estimación por ajuste:} con los siete puntos en que $0.05<\mbar<0.45$, una recta
+        $m^2=a\,T+b$ corta el eje en $\boldsymbol{T_N=0.6675}$, frente al valor teórico
+        $0.6667$ (diferencia del $0.1\,\%$). La pendiente es $-2.35$, cerca del $-5/2$ de la
+        ecuación~\eqref{eq:beta}; la diferencia se debe a que los puntos más alejados de $T_N$
+        ya sienten los términos que la aproximación desprecia.
+  \item \textbf{Enlentecimiento crítico:} con arranque ordenado las iteraciones pasan de unas 35
+        en la fase ordenada a 350 en $T=0.66$, y vuelven a bajar a unas 20 en la fase
+        paramagnética (Figura~\ref{fig:temperatura}b). Con arranque aleatorio el pico es mucho
+        más alto ($10\,340$ en $T=0.65$).
+\end{itemize}
+\end{hallazgo}
+
+\subsection{C4: un campo que inclina las flechas}
+
+Con $\Hext=(0.2,0)$ a $T=0.5$ y $\omega=1.4$ se compararon dos casos. En el ordenado, primero se
+obtuvo el estado de $120^\circ$ sin campo y después se «encendió» el campo sobre él; en el
+aleatorio se usó directamente el arranque del taller.
+
+\begin{table}[H]
+\centering
+\caption{Efecto del campo $\Hext=(0.2,0)$ a $T=0.5$.}
+\label{tab:c4}
+\begin{tabular}{lcc}
+\toprule
+ & Ordenado & Aleatorio (semilla 42) \\
+\midrule
+$\mathbf M$ sin campo & $\approx(-8\times10^{-10},\,-1\times10^{-9})$ & $(-1.4\times10^{-3},\,1.1\times10^{-3})$ \\
+$\mathbf M$ con campo & $(0.03333,\;0)$ & $(0.03523,\;0)$ \\
+$\chi=M_x/H$ & \textbf{0.1667} & 0.1761 \\
+$\mbar$ con campo & 0.59984 (sin cambio) & 0.58702 \\
+Iteraciones & 32 & 8959 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En el caso ordenado la suma de cada triángulo vale exactamente $0.10000$, el $\Hext/(2J)$ que
+predice la Sección~\ref{sec:campomedio}, y los ángulos entre subredes pasan de $120^\circ$ a
+$130.2^\circ$, $118.3^\circ$ y $111.5^\circ$: el triángulo de flechas se deforma para dejar una
+pequeña magnetización en la dirección del campo (Figura~\ref{fig:campo}a). La longitud de los
+momentos no cambia, tal como se dedujo: \textbf{el campo gira las flechas, no las estira}.
+
+\begin{table}[H]
+\centering
+\caption{Susceptibilidad $\chi=M_x/H$ con $H=0.2$. La teoría es $1/(6J)$ para $T<T_N$
+(ec.~\ref{eq:chiord}) y $1/(3T+4J)$ para $T>T_N$ (ec.~\ref{eq:chipara}). (X): no convergió en
+$20\,000$ iteraciones.}
+\label{tab:chi}
+\begin{tabular}{cccc}
+\toprule
+$T$ & $\chi$ ordenado & $\chi$ aleatorio & $\chi$ teórico \\
+\midrule
+0.10 & 0.2028$^{*}$ & 0.2066 & 0.1667 \\
+0.20 & 0.1667 & 0.2059 & 0.1667 \\
+0.30 & 0.1667 & 0.2032 & 0.1667 \\
+0.40 & 0.1667 & 0.1810 & 0.1667 \\
+0.50 & 0.1667 & 0.1761 & 0.1667 \\
+0.60 & 0.1667 & 0.1709 & 0.1667 \\
+0.65 & 0.1667 & 0.1672 (X) & 0.1667 \\
+0.70 & 0.1639 & 0.1639 & 0.1639 \\
+0.80 & 0.1562 & 0.1562 & 0.1562 \\
+1.00 & 0.1428 & 0.1428 & 0.1429 \\
+1.50 & 0.1176 & 0.1176 & 0.1176 \\
+2.00 & 0.1000 & 0.1000 & 0.1000 \\
+2.50 & 0.0869 & 0.0869 & 0.0870 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{figuras/fig7_campo.png}
+  \caption{(a) Estado ordenado con el campo encendido a $T=0.5$: las flechas se inclinan hacia
+  $\hat{\mathbf x}$. (b) Susceptibilidad frente a temperatura para los dos arranques, con las
+  predicciones~\eqref{eq:chiord} y~\eqref{eq:chipara}.}
+  \label{fig:campo}
+\end{figure}
+
+\begin{hallazgo}{Resultado C4}
+\begin{itemize}[leftmargin=*]
+  \item \textbf{Fase paramagnética ($T>T_N$):} la simulación reproduce $\chi=1/(3T+4J)$ con
+        diferencias de a lo sumo una unidad en la cuarta cifra, menos del $0.1\,\%$ (por ejemplo
+        $0.1428$ frente a $0.1429$ en $T=1$), con cualquier arranque. Esa pequeña diferencia es
+        esperable: $H=0.2$ no es infinitesimal y la teoría usa solo el primer término de
+        $L(x)$.
+  \item \textbf{Fase ordenada:} encendiendo el campo sobre el estado de $120^\circ$ se obtiene
+        $\chi=0.1667=1/(6J)$ para todas las temperaturas entre $0.2$ y $0.65$, independiente de
+        $T$, como predice la teoría. Los estados con defectos responden más
+        ($0.171$ a $0.207$) y tardan miles de iteraciones.
+  \item $^{*}$\textbf{La excepción de $T=0.1$:} incluso partiendo del estado ordenado, el método
+        se aleja del estado inclinado uniforme y termina, tras 2409 iteraciones, en un estado
+        con $|\m_i|$ entre $0.900$ y $0.958$ y $\chi=0.2028$. En una comprobación aparte se
+        repitió con $\omega=1.0$ y $\omega=0.6$ y se llegó al mismo estado
+        ($F=-0.622049$ por sitio), así que no es un efecto del valor de $\omega$. Es otro caso del
+        atascamiento de C2: a baja temperatura y con campo, el estado inclinado uniforme no es
+        el valle en que termina el descenso. No se investigó más a fondo por qué ocurre
+        precisamente a esa temperatura.
+\end{itemize}
+\end{hallazgo}
+
+\subsection{Extras: cómo cambia el mejor $\omega$ con $T$ y comparación de métodos}
+
+Estos dos experimentos no los pide el taller, pero permiten responder con datos las preguntas 2
+y 3.
+
+\begin{table}[H]
+\centering
+\caption{Iteraciones frente a $\omega$ a varias temperaturas (arranque ordenado; (X): no
+convergió en $20\,000$). En negrita, el mínimo de cada fila.}
+\label{tab:omegaT}
+\begin{tabular}{ccccccccc}
+\toprule
+$T$ & 0.6 & 0.8 & 1.0 & 1.2 & 1.4 & 1.6 & 1.8 & 1.9 \\
+\midrule
+0.30 & 115 & 81 & 60 & 45 & \textbf{36} & 44 & 96 & (X) \\
+0.50 & 126 & 87 & 63 & 45 & \textbf{35} & 47 & 99 & 208 \\
+0.65 & 564 & 416 & 309 & 226 & \textbf{159} & 165 & 348 & 736 \\
+0.70 & 241 & 171 & 133 & \textbf{116} & 119 & 156 & 309 & 633 \\
+0.80 & 81 & 57 & 44 & \textbf{38} & 40 & 57 & 117 & 246 \\
+1.00 & 43 & 30 & 22 & \textbf{20} & 24 & 40 & 85 & 171 \\
+1.50 & 27 & 18 & \textbf{13} & 14 & 20 & 33 & 71 & 152 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.6\linewidth]{figuras/fig8_omega_T.png}
+  \caption{Iteraciones frente a $\omega$ para varias temperaturas (arranque ordenado, escala
+  logarítmica).}
+  \label{fig:omegaT}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Jacobi, Gauss--Seidel y SOR (arranque ordenado; (X): no convergió en $20\,000$). La
+última columna es el radio espectral lineal de Jacobi, $4J/(3T)$, que solo tiene sentido
+para $T>T_N$.}
+\label{tab:metodos}
+\begin{tabular}{cccccc}
+\toprule
+$T$ & Jacobi ($\omega=1$) & Jacobi ($\omega=0.6$) & GS ($\omega=1$) & SOR ($\omega=1.4$) & $4J/(3T)$ \\
+\midrule
+0.5 & (X) & 173 & 63 & \textbf{35} & -- \\
+0.8 & (X) & 103 & 44 & \textbf{40} & 1.667 \\
+1.0 & (X) & 53 & \textbf{22} & 24 & 1.333 \\
+1.5 & 74 & 31 & \textbf{13} & 20 & 0.889 \\
+2.0 & 24 & 26 & \textbf{10} & 19 & 0.667 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ==================================================================
+\section{Discusión}\label{sec:discusion}
+% ==================================================================
+
+\subsection*{Pregunta 1. ¿Por qué $\mathbf M\approx0$ aun por debajo de $T_N$, mientras que
+$\mbar\neq0$?}
+
+Porque miden cosas distintas. $\mathbf M$ suma \emph{vectores}: en el estado de $120^\circ$ cada
+triángulo suma cero y, como cada sitio está en dos triángulos,
+$\sum_i\m_i=\tfrac12\sum_\triangle\mathbf S_\triangle=\mathbf 0$. Las flechas, de igual largo y a
+$120^\circ$, se cancelan exactamente (en el estado ordenado medimos $|\mathbf M|\sim10^{-9}$).
+$\mbar$, en cambio, promedia \emph{longitudes}, que no se cancelan: mide qué tan «decidido» está
+cada momento, y vale $0.600$ a $T=0.5$. Volviendo a la argolla: cada persona jala con fuerza,
+pero la argolla no se mueve. Esa es la esencia del antiferromagnetismo: hay orden, pero no se
+nota desde afuera como imán. Por encima de $T_N$ ambas cantidades se anulan, pero por otra razón:
+ahí cada $\m_i$ vale cero por separado. El pequeño $|\mathbf M|\sim10^{-3}$ de los arranques
+aleatorios viene de sus defectos.
+
+\subsection*{Pregunta 2. ¿Cómo cambia el $\omega$ óptimo cerca de $T_N$?}
+
+Los datos muestran dos efectos distintos, y conviene separarlos.
+
+\textbf{El costo se dispara.} Con el $\omega$ óptimo de cada fila, las iteraciones pasan de 35 a
+$T=0.5$ a 159 a $T=0.65$, y de 13 a $T=1.5$ a 116 a $T=0.70$ (Tabla~\ref{tab:omegaT}). Es el
+enlentecimiento crítico: cerca de $T_N$ el problema linealizado tiene un autovalor $1-2\kappa$
+que tiende a cero, y la iteración corrige cada vez menos por vuelta.
+
+\textbf{El óptimo se corre, pero poco.} Por encima de $T_N$ el $\omega$ óptimo crece al
+acercarse a la transición: $1.0$ a $T=1.5$, $1.2$ entre $T=1.0$ y $0.7$. Es lo que se espera de
+un sistema lineal cada vez peor condicionado, en el que un paso extrapolado compensa la lentitud.
+Por debajo de $T_N$ el óptimo de la malla se queda en $1.4$, aunque en $T=0.65$ el valor $1.6$ ya
+está casi empatado (165 frente a 159), lo que sugiere un corrimiento hacia valores mayores muy
+cerca de la transición. Con una malla de paso $0.2$ y un solo arranque no se puede afirmar más.
+
+\textbf{El precio de exagerar.} $\omega$ grandes son arriesgados: a $T=0.3$, $\omega=1.9$ ya no
+converge. Y un $\omega$ bueno a una temperatura puede ser malo a otra: $\omega=1.8$ cuesta $71$
+iteraciones a $T=1.5$, contra $13$ con $\omega=1.0$.
+
+\subsection*{Pregunta 3. ¿Qué ventaja ofrece SOR frente a Jacobi y Gauss--Seidel?}
+
+\textbf{Frente a Jacobi, la ventaja es de estabilidad antes que de velocidad.} Jacobi sin
+relajación \emph{no converge} a $T=0.5$, $0.8$ ni $1.0$ (Tabla~\ref{tab:metodos}). La teoría
+lineal lo anticipaba: su radio espectral es $4J/(3T)$, mayor que 1 si $T<4J/3\approx1.33$, y por
+eso solo converge a $T=1.5$ y $2.0$. Lo que ocurre físicamente es que, al actualizar todos los
+sitios a la vez con información vieja, en un antiferromagneto todos «se pasan» al mismo tiempo y
+la red oscila. Frenándolo ($\omega=0.6$) converge, pero sigue siendo más lento: 173 iteraciones a
+$T=0.5$ frente a 35 de SOR, cinco veces más. Además, Jacobi necesita guardar una copia completa
+del estado; GS y SOR actualizan en el mismo arreglo.
+
+\textbf{Frente a Gauss--Seidel, la ventaja depende de la temperatura.} En la fase ordenada SOR con
+$\omega=1.4$ casi duplica la velocidad (35 contra 63 iteraciones a $T=0.5$; 159 contra 309 a
+$T=0.65$) con el mismo costo por iteración, porque solo agrega una combinación lineal de dos
+vectores. Pero en la fase paramagnética lejos de $T_N$ el mejor $\omega$ es cercano a 1, y fijar
+$\omega=1.4$ resulta un poco peor que GS (20 contra 13 a $T=1.5$). El $\omega$ óptimo no es
+universal: hay que ajustarlo al régimen.
+
+% ==================================================================
+\section{Conclusiones}\label{sec:conclusiones}
+% ==================================================================
+
+\begin{enumerate}[leftmargin=*]
+  \item La frustración de la red de kagome obliga a que cada triángulo sume cero, con momentos a
+        $120^\circ$, y deja una enorme degeneración de estados equivalentes, visible en la banda
+        plana de la matriz de vecindad.
+  \item El campo medio con la función de Langevin permite predecir a mano $T_N=2J/3$,
+        $\beta=1/2$, $\chi_{\text{ord}}=1/(6J)$ y $\chi_{\text{para}}=1/(3T+4J)$. El código las
+        reproduce: $\mbar=0.599839$ a $T=0.5$, $T_N=0.6675$ por ajuste y susceptibilidades con
+        error menor que el $0.1\,\%$.
+  \item El $\omega$ óptimo a $T=0.5$ es $1.4$ con arranque ordenado (35 iteraciones contra 63 de
+        Gauss--Seidel). Con arranques aleatorios el menor promedio está en $1.8$, pero esa curva
+        mezcla estados finales distintos. El método diverge en $\omega=2$.
+  \item \textbf{La advertencia principal:} con el arranque aleatorio del taller, SOR converge a
+        estados con defectos, de mayor energía libre que el estado de $120^\circ$, y no puede
+        salir de ellos porque cada paso de Gauss--Seidel solo baja la energía libre. Para obtener
+        el estado de equilibrio hay que arrancar desde una configuración ordenada, y siempre hay
+        que verificar el estado (suma de triángulos, longitud de los promedios de subred), no
+        solo que el método haya convergido.
+  \item Por las limitaciones del modelo (campo medio, capa aislada, teorema de Mermin--Wagner,
+        tamaño finito), $T_N=2J/3$ es una temperatura característica del modelo y no una
+        predicción para el cristal real.
+\end{enumerate}
+
+% ==================================================================
+\appendix
+\section{Cómo reproducir los resultados}
+% ==================================================================
+
+\begin{enumerate}[leftmargin=*]
+  \item Requisitos: Python 3 con NumPy y Matplotlib.
+  \item Ejecutar \texttt{python sor\_kagome\_Mn3NiN.py} en la carpeta del programa. Tarda unos
+        tres minutos y medio y crea la carpeta \texttt{figuras/} con las ocho figuras y el archivo
+        \texttt{resultados.txt} con todas las tablas de este informe.
+  \item Para compilar este documento, el archivo \texttt{.tex} debe estar junto a la carpeta
+        \texttt{figuras/}.
+\end{enumerate}
+
+% ==================================================================
+\begin{thebibliography}{9}
+\bibitem{blundell2001} S.~Blundell, \emph{Magnetism in Condensed Matter}, Oxford University
+Press, 2001.
+\bibitem{chalker1992} J.~T.~Chalker, P.~C.~W.~Holdsworth y E.~F.~Shender, «Hidden order in a
+frustrated system: Properties of the Heisenberg kagomé antiferromagnet», \emph{Phys. Rev. Lett.}
+\textbf{68}, 855 (1992).
+\bibitem{mermin1966} N.~D.~Mermin y H.~Wagner, «Absence of ferromagnetism or antiferromagnetism
+in one- or two-dimensional isotropic Heisenberg models», \emph{Phys. Rev. Lett.} \textbf{17},
+1133 (1966).
+\bibitem{langevin1905} P.~Langevin, «Magnétisme et théorie des électrons», \emph{Ann. Chim.
+Phys.} \textbf{5}, 70 (1905).
+\bibitem{weiss1907} P.~Weiss, «L'hypothèse du champ moléculaire et la propriété
+ferromagnétique», \emph{J. Phys. Théor. Appl.} \textbf{6}, 661 (1907).
+\bibitem{young1971} D.~M.~Young, \emph{Iterative Solution of Large Linear Systems}, Academic
+Press, 1971.
+\bibitem{burden} R.~L.~Burden y J.~D.~Faires, \emph{Análisis numérico}, Cengage Learning
+(capítulos de iteración de punto fijo y técnicas iterativas en álgebra matricial).
+\bibitem{torres2022} D.~Torres-Amaris, A.~Bautista-Hernández, R.~González-Hernández,
+A.~H.~Romero y A.~C.~García-Castro, «Anomalous Hall conductivity control in Mn$_3$NiN
+antiperovskite by epitaxial strain along the kagome plane», arXiv:2204.07607 (2022).
+\end{thebibliography}
+
+\end{document}

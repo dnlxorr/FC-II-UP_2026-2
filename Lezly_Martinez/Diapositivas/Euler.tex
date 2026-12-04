@@ -1,0 +1,389 @@
+
+\documentclass[10pt]{beamer}
+\newif\ifES
+\ESfalse
+\long\def\tr#1#2{\ifES#1\else#2\fi}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\ifES\usepackage[spanish]{babel}\else\usepackage[english]{babel}\fi
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{amsmath,amssymb}
+\usepackage{listings}
+
+\graphicspath{{Plan_Dia_U/}}
+
+\definecolor{UniRed}{RGB}{155,0,0}
+\definecolor{UniDark}{RGB}{40,40,40}
+
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamertemplate{blocks}[rounded][shadow=false]
+\setbeamercolor{itemize item}{fg=UniRed}
+\setbeamercolor{enumerate item}{fg=UniRed}
+\setbeamercolor{frametitle}{fg=UniRed}
+\setbeamercolor{block title}{bg=UniRed,fg=white}
+\setbeamercolor{block body}{bg=UniRed!8,fg=black}
+\setbeamercolor{block title alerted}{bg=UniDark,fg=white}
+\setbeamercolor{block body alerted}{bg=UniDark!8,fg=black}
+
+\lstset{language=Python, basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{UniRed}\bfseries, frame=single,
+  breaklines=true, showstringspaces=false}
+
+\setbeamertemplate{headline}{
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.9cm,center]{section in head/foot}
+        \color{white}\insertsection
+    \end{beamercolorbox}
+}
+
+\setbeamertemplate{footline}{
+    \leavevmode
+    \begin{beamercolorbox}[wd=\paperwidth,ht=0.35cm,left]{author in head/foot}
+        \hspace{0.3cm} \insertframenumber/\inserttotalframenumber
+
+        \begin{tikzpicture}[remember picture,overlay]
+        \node[anchor=south east,xshift=0.1cm,yshift=0.1cm] 
+        at (current page.south east)
+        {\includegraphics[height=1.2cm]{Logounipamplona.png}};
+        \end{tikzpicture}
+    \end{beamercolorbox}
+}
+
+\setbeamercolor{section in head/foot}{bg=UniRed,fg=white}
+\setbeamercolor{author in head/foot}{bg=UniDark,fg=white}
+\setbeamercolor{title}{fg=UniRed}
+
+\title{\tr{El método de Euler}{Euler's Method}}
+\subtitle{\tr{Física computacional: ecuaciones diferenciales de primer orden}{Computational Physics: First-Order Differential Equations}}
+\author{\tr{Tu Nombre}{Your Name}}
+\institute{Universidad de Pamplona}
+\date{\today}
+
+\begin{document}
+
+{
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+\node[anchor=north, yshift=-0.6cm] at (current page.north)
+{\includegraphics[height=1.5cm]{Encabezado.png}};
+\end{tikzpicture}
+
+\vspace{2.2cm}
+
+\centering
+{\Huge \textbf{\textcolor{UniRed}{\tr{El método de Euler}{Euler's Method}}}}\\[0.4cm]
+{\large \tr{Física computacional: EDO de primer orden}{Computational Physics: First-Order ODEs}}\\[0.8cm]
+{\large \textbf{\tr{Tu Nombre}{Lezly Martinez}}}\\
+{\large \today}
+
+\begin{tikzpicture}[remember picture,overlay]
+\node[anchor=south east,xshift=-0.3cm,yshift=0.3cm] 
+at (current page.south east)
+{\includegraphics[height=2.2cm]{Logounipamplona.png}};
+\end{tikzpicture}
+\end{frame}
+}
+
+% ================= 1. INTRODUCCIÓN =================
+\section{\tr{Introducción}{Introduction}}
+
+\begin{frame}{\tr{Contenido}{Outline}}
+\begin{enumerate}
+ \item \tr{Ecuaciones diferenciales y problema de valor inicial}{Differential equations and the initial value problem}
+ \item \tr{Idea, deducción y algoritmo del método de Euler}{Idea, derivation and algorithm of Euler's method}
+ \item \tr{Ejemplo físico: enfriamiento de un café}{Physics example: a cooling cup of coffee}
+ \item \tr{Implementación en Python}{Python implementation}
+ \item \tr{Error, estabilidad, ventajas y limitaciones}{Error, stability, advantages and limitations}
+ \item \tr{Variantes y conclusiones}{Variants and conclusions}
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{\tr{Ecuaciones diferenciales de primer orden}{First-Order Differential Equations}}
+\tr{Un \textbf{problema de valor inicial (PVI)} tiene la forma}{An \textbf{initial value problem (IVP)} has the form}
+\[
+\frac{dy}{dt}=f(t,y),\qquad y(t_0)=y_0 .
+\]
+\begin{itemize}
+ \item \tr{$f(t,y)$ da la \textbf{pendiente} de la solución en cada punto.}{$f(t,y)$ gives the \textbf{slope} of the solution at every point.}
+ \item \tr{Se busca $y(t)$ para $t>t_0$.}{We look for $y(t)$ for $t>t_0$.}
+ \item \tr{En física: decaimiento radiactivo $\dot N=-\lambda N$, enfriamiento de Newton, circuito RC, caída con resistencia del aire.}{In physics: radioactive decay $\dot N=-\lambda N$, Newton's cooling, RC circuits, falling with air drag.}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{\tr{¿Por qué métodos numéricos?}{Why Numerical Methods?}}
+\begin{itemize}
+ \item \tr{La mayoría de las EDO reales \textbf{no tienen solución analítica} cerrada.}{Most real ODEs have \textbf{no closed-form analytical solution}.}
+ \item \tr{Se calcula la solución solo en puntos discretos $t_n=t_0+nh$.}{We compute the solution only at discrete points $t_n=t_0+nh$.}
+ \item \tr{$h$ es el \textbf{tamaño de paso} y $y_n\approx y(t_n)$.}{$h$ is the \textbf{step size} and $y_n\approx y(t_n)$.}
+ \item \tr{Euler (siglo XVIII) es el método más simple y la base de los métodos más avanzados.}{Euler (18th century) is the simplest method and the basis of more advanced ones.}
+\end{itemize}
+\end{frame}
+
+% ================= 2. MÉTODO =================
+\section{\tr{El método}{The Method}}
+
+\begin{frame}{\tr{Idea geométrica}{Geometric Idea}}
+\begin{columns}[c]
+\begin{column}{0.5\textwidth}
+\tr{En $(t_n,y_n)$ se conoce la pendiente $f(t_n,y_n)$. Se avanza un paso $h$ siguiendo la \textbf{recta tangente}:}{At $(t_n,y_n)$ the slope $f(t_n,y_n)$ is known. We move one step $h$ along the \textbf{tangent line}:}
+\[
+y_{n+1}=y_n+h\,f(t_n,y_n).
+\]
+\tr{La diferencia con la curva real es el error del paso.}{The gap to the true curve is the error of the step.}
+\end{column}
+\begin{column}{0.5\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.15,>=stealth]
+\draw[->] (0,0) -- (3.6,0) node[right]{\scriptsize $t$};
+\draw[->] (0,0) -- (0,2.4) node[above]{\scriptsize $y$};
+\draw[thick,UniDark,domain=0.3:3.4,samples=40] plot (\x,{0.4*exp(0.5*\x)});
+\draw[thick,UniRed] (1,0.659) -- (2,0.989);
+\fill[UniRed] (1,0.659) circle (1.5pt) node[above left]{\scriptsize $y_n$};
+\fill[UniRed] (2,0.989) circle (1.5pt) node[below right]{\scriptsize $y_{n+1}$};
+\fill[UniDark] (2,1.087) circle (1.5pt);
+\draw[dashed] (1,0) node[below]{\scriptsize $t_n$} -- (1,0.659);
+\draw[dashed] (2,0) node[below]{\scriptsize $t_{n+1}$} -- (2,1.087);
+\node[UniDark,right] at (2.9,2.1) {\scriptsize \tr{exacta}{exact}};
+\node[UniRed,right] at (2.05,0.8) {\scriptsize \tr{tangente}{tangent}};
+\end{tikzpicture}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{\tr{Deducción con serie de Taylor}{Derivation from the Taylor Series}}
+\[
+y(t_n+h)=y(t_n)+h\,y'(t_n)+\frac{h^2}{2}\,y''(\xi)+\cdots
+\]
+\tr{Como $y'(t_n)=f(t_n,y_n)$, al truncar tras el término lineal:}{Since $y'(t_n)=f(t_n,y_n)$, truncating after the linear term gives:}
+\begin{block}{\tr{Fórmula de Euler explícito}{Explicit Euler formula}}
+\[
+y_{n+1}=y_n+h\,f(t_n,y_n),\qquad t_{n+1}=t_n+h
+\]
+\end{block}
+\tr{El término descartado, $O(h^2)$, es el \textbf{error local de truncamiento}.}{The discarded term, $O(h^2)$, is the \textbf{local truncation error}.}
+\end{frame}
+
+\begin{frame}{\tr{Algoritmo paso a paso}{Step-by-Step Algorithm}}
+\begin{enumerate}
+ \item \tr{Definir $f(t,y)$, la condición inicial $(t_0,y_0)$, el paso $h$ y el tiempo final $t_f$.}{Define $f(t,y)$, the initial condition $(t_0,y_0)$, the step $h$ and the final time $t_f$.}
+ \item \tr{Calcular el número de pasos $N=(t_f-t_0)/h$.}{Compute the number of steps $N=(t_f-t_0)/h$.}
+ \item \tr{Para $n=0,\dots,N-1$:}{For $n=0,\dots,N-1$:}
+ \begin{itemize}
+  \item \tr{evaluar la pendiente $k=f(t_n,y_n)$,}{evaluate the slope $k=f(t_n,y_n)$,}
+  \item \tr{actualizar $y_{n+1}=y_n+h\,k$,}{update $y_{n+1}=y_n+h\,k$,}
+  \item \tr{actualizar $t_{n+1}=t_n+h$.}{update $t_{n+1}=t_n+h$.}
+ \end{itemize}
+ \item \tr{Guardar $(t_n,y_n)$, graficar y comparar con la solución exacta si existe.}{Store $(t_n,y_n)$, plot, and compare with the exact solution if available.}
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{\tr{Primer ejemplo numérico}{First Numerical Example}}
+$y'=y,\; y(0)=1,\; h=0.1$. \tr{Solución exacta:}{Exact solution:} $y=e^{t}$.
+\begin{center}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{c|c|c|c}
+$t_n$ & Euler $y_n$ & \tr{Exacta}{Exact} $e^{t_n}$ & Error \\ \hline
+0.0 & 1.00000 & 1.00000 & 0.00000 \\
+0.1 & 1.10000 & 1.10517 & 0.00517 \\
+0.2 & 1.21000 & 1.22140 & 0.01140 \\
+0.3 & 1.33100 & 1.34986 & 0.01886 \\
+0.4 & 1.46410 & 1.49182 & 0.02772 \\
+0.5 & 1.61051 & 1.64872 & 0.03821 \\
+\end{tabular}
+\end{center}
+\tr{El error \textbf{crece} con cada paso: se acumula.}{The error \textbf{grows} at every step: it accumulates.}
+\end{frame}
+
+% ================= 3. EJEMPLO FÍSICO =================
+\section{\tr{Ejemplo físico: enfriamiento}{Physics Example: Cooling}}
+
+\begin{frame}{\tr{El problema: ¿cuánto tarda en enfriarse el café?}{The Problem: How Fast Does Coffee Cool?}}
+\tr{Una taza de café a $90^\circ$C está en una habitación a $20^\circ$C. Según la \textbf{ley de enfriamiento de Newton}, se enfría más rápido cuanto mayor es la diferencia con el ambiente:}{A cup of coffee at $90^\circ$C sits in a $20^\circ$C room. By \textbf{Newton's law of cooling}, it cools faster the larger its difference from the surroundings:}
+\[
+\frac{dT}{dt}=-k\,(T-T_a),\qquad T(0)=90^\circ\text{C}
+\]
+\begin{itemize}
+ \item $T_a=20^\circ$C \tr{(temperatura ambiente)}{(room temperature)}, $k=0.1\ \text{min}^{-1}$.
+ \item \tr{Paso $h=1$ min. Aquí $f(t,T)=-k(T-T_a)$.}{Step $h=1$ min. Here $f(t,T)=-k(T-T_a)$.}
+ \item \tr{Solución exacta (para comparar): $T(t)=20+70\,e^{-0.1\,t}$.}{Exact solution (for comparison): $T(t)=20+70\,e^{-0.1\,t}$.}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{\tr{Aplicando Euler a mano}{Applying Euler by Hand}}
+\begin{columns}[t]
+\begin{column}{0.48\textwidth}
+\[T_{n+1}=T_n-0.1\,(T_n-20)\]
+\begin{align*}
+T_1&=90-0.1(70)=83\\
+T_2&=83-0.1(63)=76.7\\
+T_3&=76.7-0.1(56.7)\\&=71.03
+\end{align*}
+\tr{Cada minuto el café pierde el 10\,\% de su exceso de temperatura.}{Each minute the coffee loses 10\,\% of its excess temperature.}
+\end{column}
+\begin{column}{0.52\textwidth}
+\scriptsize
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{c|c|c|c}
+$t$ (min) & Euler & \tr{Exacta}{Exact} & \tr{Error}{Error} \\ \hline
+0 & 90.000 & 90.000 & 0.000 \\
+1 & 83.000 & 83.339 & 0.339 \\
+2 & 76.700 & 77.311 & 0.611 \\
+3 & 71.030 & 71.857 & 0.827 \\
+4 & 65.927 & 66.922 & 0.995 \\
+5 & 61.334 & 62.457 & 1.123 \\
+\end{tabular}
+
+\vspace{0.2cm}
+\normalsize
+\tr{Euler queda ligeramente por debajo de la curva real.}{Euler stays slightly below the true curve.}
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{\tr{Euler frente a la solución exacta}{Euler versus the Exact Solution}}
+\centering
+\begin{tikzpicture}[>=stealth,x=1.2cm,y=0.1cm]
+\draw[->] (0,60) -- (5.7,60) node[right]{\scriptsize $t$ (min)};
+\draw[->] (0,60) -- (0,94) node[above]{\scriptsize $T$ ($^\circ$C)};
+\foreach \x in {1,...,5} \draw (\x,60) -- (\x,59) node[below]{\scriptsize \x};
+\foreach \yy in {60,70,80,90} \draw (0,\yy) -- (-0.08,\yy) node[left]{\scriptsize \yy};
+\draw[thick,UniDark,domain=0:5,samples=40] plot (\x,{20+70*exp(-0.1*\x)});
+\draw[thick,UniRed,mark=*,mark size=1.6pt] plot coordinates {(0,90) (1,83) (2,76.7) (3,71.03) (4,65.927) (5,61.334)};
+\node[UniDark] at (4.6,69.5) {\scriptsize \tr{exacta}{exact}};
+\node[UniRed] at (4.0,61.8) {\scriptsize Euler};
+\end{tikzpicture}
+
+\vspace{0.2cm}
+\tr{Con $h=1$ min las curvas casi coinciden. Si $h$ fuera menor, el acuerdo sería aún mejor.}{With $h=1$ min the curves almost coincide. A smaller $h$ would give even better agreement.}
+\end{frame}
+
+\begin{frame}[fragile]{\tr{Implementación en Python}{Python Implementation}}
+\begin{lstlisting}
+import numpy as np
+import matplotlib.pyplot as plt
+
+k, Ta = 0.1, 20.0              # k [1/min], Ta [C]
+T0, h, tf = 90.0, 1.0, 5.0
+n = int(round(tf / h))
+t = np.arange(n + 1) * h
+T = np.zeros(n + 1)
+T[0] = T0
+
+for i in range(n):
+    T[i+1] = T[i] + h * (-k * (T[i] - Ta))   # Euler step
+
+exact = Ta + (T0 - Ta) * np.exp(-k * t)
+plt.plot(t, exact, label='exact')
+plt.plot(t, T, 'o--', label='Euler')
+plt.xlabel('t [min]'); plt.ylabel('T [C]')
+plt.legend(); plt.show()
+\end{lstlisting}
+\tr{Es el mismo bucle del algoritmo: solo cambia la función de la pendiente.}{It is the same loop as the algorithm: only the slope function changes.}
+\end{frame}
+
+% ================= 4. ANÁLISIS =================
+\section{\tr{Análisis del método}{Analysis}}
+
+\begin{frame}{\tr{Error y orden de convergencia}{Error and Order of Convergence}}
+\begin{itemize}
+ \item \tr{Error local por paso: $O(h^2)$. Error global tras $\sim 1/h$ pasos: $O(h)$.}{Local error per step: $O(h^2)$. Global error after $\sim 1/h$ steps: $O(h)$.}
+ \item \tr{Método de \textbf{primer orden}: al dividir $h$ a la mitad, el error se reduce a la mitad aproximadamente.}{\textbf{First-order} method: halving $h$ roughly halves the error.}
+ \item \tr{Con $h$ muy pequeño crece el error de redondeo: existe un $h$ óptimo.}{With very small $h$ round-off error grows: there is an optimal $h$.}
+\end{itemize}
+\begin{center}
+\small
+$y'=y,\ y(0)=1$ \quad \tr{(valor en $t=1$)}{(value at $t=1$)}\\[0.15cm]
+\begin{tabular}{c|c|c}
+$h$ & $y(1)$ Euler & \tr{Error vs.\ $e$}{Error vs.\ $e$} \\ \hline
+0.1 & 2.59374 & 0.12454 \\
+0.05 & 2.65330 & 0.06498 \\
+0.025 & 2.68506 & 0.03322 \\
+0.0125 & 2.70148 & 0.01680 \\
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{\tr{Estabilidad y elección del paso $h$}{Stability and Choice of $h$}}
+\tr{Para $y'=\lambda y$ con $\lambda<0$: $y_{n+1}=(1+h\lambda)\,y_n$.}{For $y'=\lambda y$ with $\lambda<0$: $y_{n+1}=(1+h\lambda)\,y_n$.}
+\begin{block}{\tr{Condición de estabilidad}{Stability condition}}
+\[
+|1+h\lambda|<1 \;\Longleftrightarrow\; h<\frac{2}{|\lambda|}
+\]
+\end{block}
+\tr{En el café, $\lambda=-k=-0.1$, así que se requiere $h<20$ min:}{For the coffee, $\lambda=-k=-0.1$, so we need $h<20$ min:}
+\begin{center}\small
+\begin{tabular}{c|c|l}
+$h$ (min) & $1-kh$ & \tr{Comportamiento}{Behavior} \\ \hline
+1 & 0.9 & \tr{decae suavemente}{smooth decay} \\
+10 & 0 & \tr{salta directo a $T_a$}{jumps straight to $T_a$} \\
+15 & $-0.5$ & \tr{oscila y se amortigua}{oscillates, damped} \\
+25 & $-1.5$ & \tr{\textbf{diverge}}{\textbf{diverges}} \\
+\end{tabular}
+\end{center}
+\end{frame}
+
+\begin{frame}{\tr{Ventajas y limitaciones}{Advantages and Limitations}}
+\begin{columns}[t]
+\begin{column}{0.48\textwidth}
+\textbf{\tr{Ventajas}{Advantages}}
+\begin{itemize}
+ \item \tr{Simple de entender e implementar.}{Simple to understand and implement.}
+ \item \tr{Una evaluación de $f$ por paso.}{One evaluation of $f$ per step.}
+ \item \tr{Explícito: no resuelve ecuaciones.}{Explicit: no equations to solve.}
+ \item \tr{Ideal para aprender.}{Ideal for learning.}
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{\tr{Limitaciones}{Limitations}}
+\begin{itemize}
+ \item \tr{Baja precisión (orden 1).}{Low accuracy (order 1).}
+ \item \tr{El error se acumula.}{Error accumulates.}
+ \item \tr{Estabilidad condicional; falla en problemas rígidos.}{Conditionally stable; fails on stiff problems.}
+ \item \tr{No conserva la energía: en un oscilador armónico la amplitud crece.}{Does not conserve energy: in a harmonic oscillator the amplitude grows.}
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ================= 5. CONCLUSIONES =================
+\section{\tr{Variantes y conclusiones}{Variants and Conclusions}}
+
+\begin{frame}{\tr{Variantes y alternativas}{Variants and Alternatives}}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\small
+\begin{tabular}{l|c|c|c}
+\tr{Método}{Method} & \tr{Orden}{Order} & \tr{Evaluaciones de $f$/paso}{$f$ evaluations/step} & \tr{Error global}{Global error} \\ \hline
+Euler & 1 & 1 & $O(h)$ \\
+Heun \tr{(Euler mejorado)}{(improved Euler)} & 2 & 2 & $O(h^2)$ \\
+Runge--Kutta 4 & 4 & 4 & $O(h^4)$ \\
+\end{tabular}
+\end{center}
+\begin{itemize}
+ \item \tr{\textbf{Euler hacia atrás (implícito):} más estable, pero resuelve una ecuación por paso.}{\textbf{Backward Euler (implicit):} more stable, but solves an equation at each step.}
+ \item \tr{\textbf{Euler--Cromer / Verlet:} mejor conservación de energía en mecánica.}{\textbf{Euler--Cromer / Verlet:} better energy conservation in mechanics.}
+\end{itemize}
+\end{frame}
+
+\begin{frame}{\tr{Conclusiones y referencias}{Conclusions and References}}
+\begin{itemize}
+ \item \tr{Euler aproxima la solución avanzando por la tangente: $y_{n+1}=y_n+h f(t_n,y_n)$.}{Euler approximates the solution by moving along the tangent: $y_{n+1}=y_n+h f(t_n,y_n)$.}
+ \item \tr{Error global $O(h)$ y estabilidad solo si $h<2/|\lambda|$.}{Global error $O(h)$, stable only if $h<2/|\lambda|$.}
+ \item \tr{El café mostró cómo se aplica a un problema físico real.}{The coffee example showed how it applies to a real physical problem.}
+ \item \tr{Es la base conceptual de los métodos de Runge--Kutta.}{It is the conceptual basis of Runge--Kutta methods.}
+\end{itemize}
+\vspace{0.2cm}
+\textbf{\tr{Referencias}{References}}
+\begin{itemize}\footnotesize
+ \item Giordano, N. \& Nakanishi, H. \emph{Computational Physics}. Pearson.
+ \item Burden, R. \& Faires, J. \tr{\emph{Análisis Numérico}. Cengage.}{\emph{Numerical Analysis}. Cengage.}
+ \item Landau, R., Páez, M. \& Bordeianu, C. \emph{Computational Physics}. Wiley.
+\end{itemize}
+\end{frame}
+
+\end{document}

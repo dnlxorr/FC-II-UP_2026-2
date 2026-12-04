@@ -1,0 +1,23 @@
+\section{Conclusiones}
+
+\begin{itemize}
+  \item Se construy\'o la red de Kagome de $L\times L$ celdas con condiciones peri\'odicas y se dedujo
+        anal\'iticamente la lista de cuatro vecinos por sitio. La lista se verific\'o num\'ericamente
+        (simetr\'ia, cuatro vecinos distintos y distancia $1/2$).
+  \item El m\'etodo SOR resuelve las ecuaciones de campo medio. Con $T=0.5$ y espines iniciales aleatorios el valor
+        \'optimo es $\omega\approx1.8$, que reduce las iteraciones de unas $590$ ($\omega=1$) a unas $130$. El
+        m\'etodo es inestable para $\omega\gtrsim1.9$, en acuerdo con la cota $\rho(T_\omega)\ge|1-\omega|$.
+  \item El valor \'optimo de $\omega$ depende de la temperatura y de la condici\'on inicial: $\omega=1.8$ diverge para
+        $T\le0.3$, y desde un estado ordenado el \'optimo es $\omega\approx1.4$, en acuerdo con el an\'alisis lineal.
+  \item El estado de equilibrio es el antiferromagneto no colineal de $120^\circ$ con $\mathbf M\approx0$ y
+        $\mbar=\Lang(2m/T)\ne0$. Con inicializaci\'on aleatoria el estado converge a puntos fijos con defectos (dispersi\'on de
+        $\approx13^\circ$ en los \'angulos), por lo que el \'angulo medio de $120^\circ$ no es un criterio v\'alido por s\'i solo.
+  \item La temperatura de N\'eel estimada es $T_N\approx0.667\approx2J/3$, con exponente de campo medio $\beta=1/2$.
+  \item Un campo $\Hext=(0.2,0)$ induce una magnetizaci\'on $M_x\approx0.036$ (respuesta casi lineal, $\chi\approx0.17$--$0.19$).
+  \item Cerca de $T_N$ aparece critical slowing down (de $122$ a $1866$ iteraciones entre $T=0.5$ y $T=0.66$ con $\omega=1.8$).
+        Jacobi no converge en este problema, Gauss--Seidel s\'i y SOR lo acelera.
+\end{itemize}
+
+\paragraph{Limitaciones.} Los resultados corresponden a $L=6$, por lo que hay efectos de tama\~no finito. La funci\'on de Langevin
+es la de esp\'ines tridimensionales (para espines XY ser\'ia $I_1/I_0$ y $T_N=J$). Adem\'as, los n\'umeros de iteraciones
+dependen de la semilla y del orden de barrido.

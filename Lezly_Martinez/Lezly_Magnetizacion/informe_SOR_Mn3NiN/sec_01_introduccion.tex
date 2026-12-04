@@ -1,0 +1,27 @@
+\section{Introducci\'on y objetivo}
+
+El Mn$_3$NiN cristaliza en una estructura antiperovskita c\'ubica. Al proyectar
+el cristal sobre el plano (111), los \'atomos magn\'eticos de Mn forman una red de
+Kagome bidimensional, es decir, triángulos que comparten v\'ertices, con tres
+subredes (A, B y C). La interacci\'on de intercambio antiferromagn\'etica ($J>0$)
+entre primeros vecinos no puede satisfacerse simult\'aneamente en los tres lados
+de un tri\'angulo, lo que produce frustraci\'on geom\'etrica. El estado
+resultante es un antiferromagneto no colineal en el que los momentos de las tres
+subredes forman \'angulos de $120^\circ$.
+
+El objetivo de este trabajo es implementar el m\'etodo iterativo de
+sobrerrelajaci\'on sucesiva (SOR) para resolver las ecuaciones autoconsistentes
+de campo medio y obtener la configuraci\'on de magnetizaci\'on de equilibrio.
+El informe sigue la estructura de la actividad:
+
+\begin{itemize}
+  \item \textbf{Parte A:} construcci\'on de la red de Kagome con condiciones de frontera peri\'odicas.
+  \item \textbf{Parte B:} formulaci\'on y an\'alisis del algoritmo SOR.
+  \item \textbf{Parte C:} experimentos num\'ericos (optimizaci\'on de $\omega$, estado magn\'etico,
+        curva $\mbar(T)$ y respuesta a un campo externo).
+  \item \textbf{Discusi\'on:} respuesta a las tres preguntas del enunciado.
+\end{itemize}
+
+Todas las simulaciones usan unidades reducidas ($k_B=\mu=1$), $J=1$,
+$L=6$ ($N=3L^2=108$ sitios) y tolerancia $\epsilon=10^{-6}$, salvo que se indique lo
+contrario.

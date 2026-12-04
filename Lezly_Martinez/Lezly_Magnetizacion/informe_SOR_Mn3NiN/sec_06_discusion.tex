@@ -1,0 +1,102 @@
+\section{Discusi\'on}
+
+\subsection{\texorpdfstring{¿Por qu\'e $M\approx0$ pero $\mbar\neq0$ por debajo de $T_N$?}{¿Por que M es casi cero pero la magnetizacion local no?}}
+
+Se trata de dos cantidades distintas: $\mathbf M$ es la suma \emph{vectorial} de los esp\'ines y $\mbar$
+es el promedio de los \emph{m\'odulos}. En el estado de $120^\circ$ cada esp\'in tiene m\'odulo $m$ y
+\'angulo $0$, $2\pi/3$ o $4\pi/3$ seg\'un su subred, de modo que
+\begin{equation}
+  \mb_A+\mb_B+\mb_C=m\left(1+\cos\tfrac{2\pi}{3}+\cos\tfrac{4\pi}{3},\ \ 0+\sin\tfrac{2\pi}{3}+\sin\tfrac{4\pi}{3}\right)=\mathbf 0 .
+\end{equation}
+Como cada tri\'angulo suma cero, $\mathbf M=\tfrac13\langle\mathbf S_\triangle\rangle=\mathbf 0$. En cambio
+$\mbar=m=\Lang(2m/T)\neq0$ ($0.5998$ a $T=0.5$). Los resultados num\'ericos (Tabla~\ref{tab:C2}) son
+$|\mathbf M|\approx6\times10^{-10}$ y $\mbar=0.5998$ para el inicio ordenado, y $|\mathbf M|\approx8\times10^{-4}$ y
+$\mbar=0.584$ para el inicio aleatorio.
+
+El par\'ametro de orden no es $\mathbf M$ sino el orden de subredes, por ejemplo la magnetizaci\'on de cada
+subred $\mathbf M_s=\tfrac3N\sum_{i\in s}\mb_i$ (con $|\mathbf M_s|=m\neq0$), o la quiralidad por tri\'angulo,
+\begin{equation}
+  \kappa=\frac{2}{3\sqrt3}\left(\mb_a\times\mb_b+\mb_b\times\mb_c+\mb_c\times\mb_a\right)_z=\pm m^2 ,
+\end{equation}
+que distingue los dos sentidos de giro ($+120^\circ$ o $-120^\circ$). Por encima de $T_N$ todo se anula: $\mbar=0$ y $\mathbf M_s=0$.
+Con un campo externo s\'i aparece una magnetizaci\'on neta (Secci\'on C4), porque el campo rompe la suma nula.
+
+\subsection{\texorpdfstring{¿C\'omo cambia $\omega_{opt}$ cerca de $T_N$? (critical slowing down)}{Como cambia omega optimo cerca de T\_N}}
+
+\paragraph{Mecanismo.} Por encima de $T_N$ el problema linealizado es $(I+cA)\mathbf m=0$ con $c=J/(3T)$, una matriz
+sim\'etrica definida positiva si $T>2J/3$ (Secci\'on~2). Su menor autovalor es
+$\lambda_{\min}=1-2J/(3T)\propto(T-T_N)$, as\'i que el n\'umero de condici\'on diverge y $\rho\to1$ cuando
+$T\to T_N^+$. La banda plana de la red de Kagome ($\lambda_A=-2$) hace que muchos modos se vuelvan lentos a la vez.
+
+\paragraph{Datos.} Con $\omega=1.8$ y inicio aleatorio, las iteraciones fueron:
+\begin{center}
+\begin{tabular}{cccccccccc}
+\toprule
+$T$ & 0.4 & 0.5 & 0.6 & 0.65 & 0.66 & 0.67 & 0.68 & 0.7 & 0.75\\
+\midrule
+Iteraciones & 101 & 122 & 229 & 1147 & 1866 & 1742 & 556 & 266 & 155\\
+\bottomrule
+\end{tabular}
+\end{center}
+Crecen unas $9$ veces entre $T=0.5$ y $T=0.65$ y alcanzan su m\'aximo en torno a $T_N$ (desplazado
+levemente de $0.667$ por el tama\~no finito). Por encima de $T_N$ el exponente efectivo de
+$k\propto(T-T_N)^{-\gamma}$ es $\gamma\approx0.6$--$0.8$, frente a $\gamma=1$ de la teor\'ia
+lineal (pocos puntos y $L=6$). El radio espectral lineal (Tabla~\ref{tab:rho}) pasa de $0.870$ a
+$T=0.5$ a $0.976$ a $T=0.65$ para $\omega=1$, consistente con el aumento de iteraciones.
+
+\paragraph{Comportamiento de $\omega_{opt}$.}
+\begin{itemize}
+  \item Con la inicializaci\'on aleatoria del enunciado, $\omega_{opt}=1.8$ para $T\ge0.4$ y baja
+        a $1.4$--$1.6$ para $T\le0.3$ (donde $\omega=1.8$ diverge).
+  \item Desde un estado ordenado, $\omega_{opt}\approx1.4$ casi independiente de $T$, y disminuye hacia
+        $1.1$ al alejarse de $T_N$ por arriba.
+  \item $\omega_{opt}$ no tiende a $2$ en $T_N$. La f\'ormula de Young
+        $\omega_{opt}=2/(1+\sqrt{1-\rho_J^2})$ no es aplicable aqu\'i: el radio de Jacobi es
+        $\rho_J=4J/(3T)>1$ para $T<4J/3$ (se verific\'o: $1.905$ a $T=0.7$, $1.667$ a $0.8$ y $1.333$ a $1.0$),
+        y la red no es bipartita.
+  \item La subrelajaci\'on no es \'optima cerca de $T_N$, como sugiere el enunciado: a $T=0.65$ el radio
+        espectral es $0.99$ con $\omega=0.6$ y $0.954$ con $\omega=1.4$.
+\end{itemize}
+
+\subsection{Ventaja de SOR frente a Jacobi y Gauss--Seidel}
+
+\paragraph{Jacobi no converge.} Se prob\'o Jacobi desde inicio aleatorio y desde $q=0$, a $T=0.3$ y $T=0.5$, con $3000$
+iteraciones. En todos los casos queda atrapado en un ciclo de per\'iodo 2, con un cambio por paso constante de
+$1.3$--$1.75$. La causa se ve en el jacobiano: los autovalores del mapa de Jacobi en el estado $q=0$ tienen m\'odulo
+$1.04$ ($T=0.3$), $1.26$ ($0.4$), $1.52$ ($0.5$) y $1.95$ ($0.65$), todos con signo negativo. Con acoplamiento
+antiferromagn\'etico, si todos los esp\'ines se actualizan a la vez con valores viejos el campo cambia de signo en
+cada paso y el sistema oscila entre dos configuraciones. En la fase paramagn\'etica ocurre lo mismo para $T<4J/3$.
+
+\paragraph{Gauss--Seidel evita ese ciclo} porque usa valores ya actualizados, y su matriz de iteraci\'on tiene radio menor que
+$1$ ($0.87$ a $T=0.5$).
+
+\paragraph{SOR mejora a Gauss--Seidel con un solo par\'ametro y sin costo extra} (el costo por barrido es $O(N)$ en ambos).
+
+\begin{table}[H]
+\centering
+\caption{Iteraciones a $T=0.5$.}
+\begin{tabular}{lccc}
+\toprule
+ & $\omega=1$ (GS) & $\omega_{opt}$ & Factor\\
+\midrule
+Desde estado ordenado & 65 & 33 ($\omega=1.4$) & $\approx2$\\
+Inicio aleatorio (20 semillas) & 590 & 132 ($\omega=1.8$) & $\approx4.5$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Ventajas pr\'acticas.}
+\begin{itemize}
+  \item No requiere derivadas ni resolver un sistema, a diferencia de Newton, que necesita el jacobiano de $2N\times2N$.
+  \item Converge cuando Jacobi no lo hace.
+  \item Cerca de $T_N$ el ahorro es grande: con $\omega=1.8$ se necesitan $1147$ iteraciones frente a $4807$ con $\omega=1$ ($T=0.65$).
+\end{itemize}
+
+\paragraph{Limitaciones.}
+\begin{itemize}
+  \item $\omega_{opt}$ depende de $T$ y de la inicializaci\'on, y $\omega=1.8$ diverge para $T\le0.3$.
+  \item En la fase ordenada no hay garant\'ia te\'orica de convergencia: el teorema de Ostrowski--Reich vale para
+        el caso lineal definido positivo, es decir, para $T>T_N$.
+  \item Jacobi podr\'ia estabilizarse con amortiguamiento. Linealmente, con $\mu_{\min}=-1.52$ ($T=0.5$) hace falta
+        $\omega<2/(1+1.52)\approx0.79$; es una estimaci\'on que no se prob\'o.
+\end{itemize}

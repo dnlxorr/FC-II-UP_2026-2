@@ -1,0 +1,63 @@
+\section{Parte B: implementaci\'on del ciclo SOR}
+
+\subsection{Descripci\'on del algoritmo}
+
+El c\'odigo completo se encuentra en el Ap\'endice~\ref{ap:codigo}. Sus pasos son:
+
+\begin{enumerate}
+  \item \textbf{Inicializaci\'on.} Cada esp\'in se toma como
+        $\mb_i^{(0)}=0.5\,(\cos\varphi_i,\sin\varphi_i)$ con $\varphi_i\sim U(0,2\pi)$.
+        La semilla fija hace reproducible el experimento (el enunciado usa la semilla 42).
+  \item \textbf{Campo efectivo.}
+        $\hb_i=-J\sum_{j\in\mathcal N(i)}\mb_j+\Hext$ y $H_{norm}=|\hb_i|$.
+        Como el arreglo \texttt{m} se modifica en el sitio, los vecinos ya actualizados
+        en el barrido aportan su valor nuevo, y eso es lo que define el m\'etodo
+        como Gauss--Seidel.
+  \item \textbf{Actualizaci\'on Gauss--Seidel.}
+        $\mb^{GS}=\Lang(H_{norm}/T)\,\hb/H_{norm}$ si $H_{norm}>10^{-12}$, y
+        $\mb^{GS}=\mathbf 0$ en caso contrario. La rama nula no introduce error,
+        porque cuando $|\hb|\to0$ se cumple $\Lang\,\hat{\hb}\approx\hb/(3T)\to\mathbf 0$.
+  \item \textbf{Paso SOR.}
+        $\mb^{new}=(1-\omega)\mb_i+\omega\,\mb^{GS}$ y
+        $\delta_i=|\mb^{new}-\mb_i|=\omega\,|\mb^{GS}-\mb_i|$.
+  \item \textbf{Criterio de parada.} $\max_i\delta_i<\epsilon$ evaluado sobre un barrido completo
+        (norma infinito sobre los sitios).
+\end{enumerate}
+
+La funci\'on de Langevin usa la serie $x/3$ si $x<10^{-6}$. Para $x$ peque\~no,
+$\coth x$ y $1/x$ son n\'umeros grandes casi iguales, y su resta pierde cifras
+significativas (error relativo del orden de $\varepsilon_{\mathrm{m\acute aq}}/x^2$).
+
+\subsection{Observaciones sobre el criterio de convergencia}
+
+\begin{enumerate}
+  \item El criterio mide el \emph{tama\~no del paso}, no el error. Si el paso decrece como
+        $\rho^k$, el error restante es aproximadamente $\delta\,\rho/(1-\rho)$. Cerca de
+        $T_N$, con $\rho\approx0.999$, el error real puede ser unas $10^3$ veces mayor que $\epsilon$.
+  \item Para $\omega>1$ el m\'odulo de $\mb^{new}$ puede superar 1 durante el transitorio
+        (cota $|\omega-1|+\omega\Lang$), aunque en el punto fijo siempre es menor que 1. Si
+        $|\mb|>1$ crece, el m\'etodo est\'a divergiendo.
+\end{enumerate}
+
+\subsection{Costo computacional}
+
+Cada barrido requiere $4N$ sumas de vectores y $N$ evaluaciones de $\Lang$, de modo
+que su costo es $O(N)$ y el costo total es $O(Nk)$ con $k$ el n\'umero de iteraciones.
+
+\subsection{Versi\'on vectorizada}
+
+Un sitio de la subred A solo tiene vecinos B y C, nunca otros A. Por eso se pueden
+actualizar todos los A a la vez sin perder la propiedad Gauss--Seidel, y luego todos los B y
+todos los C. Es una variante con orden A$\to$B$\to$C, no el orden lexicogr\'afico del
+c\'odigo base, y por tanto sus n\'umeros de iteraciones difieren de los de la
+versi\'on original (por ejemplo, con 10 semillas, $T=0.5$, el promedio fue $695$
+iteraciones para $\omega=1$ y $167$ para $\omega=1.8$, frente a $551$ y $128$ de la
+versi\'on lexicogr\'afica). En este informe se usa la versi\'on del c\'odigo base de forma
+consistente.
+
+\subsection{Nota sobre la funci\'on de Langevin}
+
+La funci\'on $\Lang(x)=\coth x-1/x$ corresponde a esp\'ines tridimensionales, mientras
+que aqu\'i los vectores son bidimensionales (tipo XY). Para espines XY la funci\'on
+exacta es $I_1(x)/I_0(x)$, y la temperatura de N\'eel ser\'ia $T_N=J$ en vez de $2J/3$.
+Se mantiene $\Lang$ siguiendo la gu\'ia de la actividad.

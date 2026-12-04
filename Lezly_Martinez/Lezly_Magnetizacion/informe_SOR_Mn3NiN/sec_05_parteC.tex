@@ -1,0 +1,266 @@
+\section{Parte C: experimentos num\'ericos}
+
+Todos los resultados corresponden a $L=6$ ($N=108$), $J=1$ y $\epsilon=10^{-6}$, salvo
+indicaci\'on contraria. Las medias se calculan sobre varias semillas aleatorias porque
+el n\'umero de iteraciones depende mucho del estado inicial.
+
+\subsection{\texorpdfstring{C1. Optimizaci\'on de $\omega$}{C1. Optimizacion de omega}}
+
+Se ejecut\'o el algoritmo para $T=0.5$ y $\Hext=(0,0)$ con 20 semillas por cada valor
+de $\omega$. La Tabla~\ref{tab:C1} y la Figura~\ref{fig:C1} muestran el n\'umero de
+iteraciones hasta converger.
+
+\begin{table}[H]
+\centering
+\caption{Iteraciones hasta converger en funci\'on de $\omega$ ($T=0.5$, 20 semillas, m\'aximo 5000).}
+\label{tab:C1}
+\begin{tabular}{cccc}
+\toprule
+$\omega$ & Iteraciones (media) & Desv.\ est. & Corridas convergidas (de 20)\\
+\midrule
+0.6  & 1395 & 907  & 20\\
+0.8  & 877  & 391  & 20\\
+1.0  & 590  & 236  & 20\\
+1.2  & 421  & 178  & 20\\
+1.4  & 315  & 150  & 20\\
+1.6  & 172  & 95   & 20\\
+1.7  & 149  & 64   & 20\\
+1.75 & 131  & 36   & 20\\
+1.8  & \textbf{132} & 27 & 20\\
+1.85 & 410  & 1054 & 19\\
+1.9  & 1898 & 2277 & 13\\
+2.0  & 5000 & ---  & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{C1_iteraciones_vs_omega.png}
+\caption{N\'umero de iteraciones vs.\ $\omega$ para $T=0.5$ (media y desviaci\'on de 20 semillas).
+Las corridas con $\omega\ge1.9$ son inestables.}
+\label{fig:C1}
+\end{figure}
+
+\paragraph{Resultados.}
+\begin{itemize}
+  \item El valor \'optimo es $\omega_{opt}\approx1.75$--$1.8$ (indistinguibles en media; $1.8$ tiene
+        menor dispersi\'on), con unas $130$ iteraciones frente a $590$ para $\omega=1$.
+  \item El umbral de inestabilidad est\'a entre $1.8$ y $1.9$: con $1.9$ solo convergen $13$ de $20$
+        corridas y con $2.0$ ninguna, en acuerdo con la cota $\rho(T_\omega)\ge|1-\omega|$.
+  \item La subrelajaci\'on ($\omega<1$) solo empeora el resultado a $T=0.5$.
+  \item Con una sola semilla la curva no es mon\'otona (con la semilla 42, $\omega=1.4$ necesit\'o
+        $897$ iteraciones y $\omega=1.6$ solo $123$), lo que justifica promediar.
+\end{itemize}
+
+\paragraph{Dependencia de $\omega_{opt}$ con la temperatura.}
+La Tabla~\ref{tab:C1b} (5 semillas, inicializaci\'on aleatoria) muestra que $\omega=1.8$ no
+es \'optimo a cualquier temperatura: diverge para $T\le0.3$.
+
+\begin{table}[H]
+\centering
+\caption{Iteraciones medias (5 semillas) para distintos $\omega$ y $T$; ``div.'' indica que no convergi\'o.}
+\label{tab:C1b}
+\begin{tabular}{cccccc|c}
+\toprule
+$T$ & $\omega=1.0$ & 1.2 & 1.4 & 1.6 & 1.8 & $\omega_{opt}$\\
+\midrule
+0.1  & 135  & 81   & \textbf{57}   & div. & div. & 1.4\\
+0.2  & 135  & 84   & \textbf{59}   & 64   & div. & 1.4\\
+0.3  & 178  & 144  & 88   & \textbf{67}   & div. & 1.6\\
+0.4  & 309  & 170  & 118  & 110  & \textbf{101}  & 1.8\\
+0.5  & 597  & 497  & 291  & 170  & \textbf{122}  & 1.8\\
+0.6  & 1768 & 1069 & 552  & 404  & \textbf{229}  & 1.8\\
+0.65 & 4807 & 3431 & 2588 & 1425 & \textbf{1147} & 1.8\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{C1b_omega_opt_vs_T.png}
+\caption{Iteraciones vs.\ $\omega$ para distintas temperaturas. Los puntos ausentes corresponden a
+corridas que no convergen.}
+\label{fig:C1b}
+\end{figure}
+
+\paragraph{Contraste con la teor\'ia lineal.}
+Se calcul\'o num\'ericamente el jacobiano $G=F'(\mathbf m^*)$ en el estado ordenado
+de $120^\circ$ ($q=0$) y el radio espectral de $T_\omega$ (sin contar el modo neutro de rotaci\'on
+global). La Tabla~\ref{tab:rho} lo resume. Para $T\le0.65$ el estado es el ordenado y para $T\ge0.7$ es
+$\mb=0$.
+
+\begin{table}[H]
+\centering
+\caption{Radio espectral lineal $\rho(T_\omega)$ y $\omega$ \'optimo te\'orico.}
+\label{tab:rho}
+\begin{tabular}{cccc}
+\toprule
+$T$ & $\rho(\omega=1)$ & $\rho(\omega_{opt})$ & $\omega_{opt}$ (te\'orico)\\
+\midrule
+0.1  & 0.847 & 0.750 & 1.45\\
+0.3  & 0.851 & 0.752 & 1.45\\
+0.5  & 0.870 & 0.760 & 1.40\\
+0.6  & 0.920 & 0.837 & 1.35\\
+0.65 & 0.976 & 0.954 & 1.40\\
+0.7  & 0.927 & 0.912 & 1.30\\
+0.8  & 0.754 & 0.710 & 1.25\\
+1.0  & 0.540 & 0.525 & 1.10\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Estos valores se comprobaron arrancando de un estado $q=0$ con ruido (5 semillas): a $T=0.5$ las
+iteraciones fueron $65,\,46,\,33,\,46,\,96$ para $\omega=1.0,\,1.2,\,1.4,\,1.6,\,1.8$, es decir, el
+\'optimo es $\omega=1.4$, en acuerdo con la teor\'ia; a $T=0.65$ fueron $309,\,225,\,155,\,171,\,337$
+(\'optimo en $1.4$) y a $T=0.3$ fueron $61,\,45,\,35,\,43,\,98$ (\'optimo en $1.4$). Por tanto, el
+valor \'optimo depende de la condici\'on inicial: para espines aleatorios ($\omega_{opt}\approx1.8$)
+el transitorio no lineal domina y favorece un $\omega$ grande, mientras que desde un estado ordenado
+(r\'egimen lineal) $\omega_{opt}\approx1.4$.
+
+\subsection{C2. Verificaci\'on del estado magn\'etico}
+\label{sec:C2}
+
+Se calcularon
+\begin{equation}
+  \mathbf M=\frac1N\sum_i\mb_i,\qquad
+  \mbar=\frac1N\sum_i|\mb_i|,\qquad
+  \mathbf S_\triangle=\mb_a+\mb_b+\mb_c,\qquad
+  \cos\theta_{ab}=\frac{\mb_a\cdot\mb_b}{|\mb_a||\mb_b|}.
+\end{equation}
+Los \'angulos se midieron \emph{dentro de cada tri\'angulo} (up y down, $2L^2=72$ tri\'angulos).
+
+\paragraph{Advertencia sobre el \'angulo promedio.} Para tres vectores en el plano que no caen en un
+semiplano se cumple $\theta_{ab}+\theta_{bc}+\theta_{ca}=360^\circ$, de modo que el promedio de los tres
+\'angulos es siempre $120^\circ$, incluso en un estado desordenado. Por ello se
+usan como indicadores la dispersi\'on de los \'angulos, la fracci\'on de tri\'angulos dentro de
+$\pm5^\circ$ de $120^\circ$ y la suma $|\mathbf S_\triangle|$ (que debe ser cero).
+
+\begin{table}[H]
+\centering
+\caption{Estado magn\'etico a $T=0.5$, $\omega=1.8$.}
+\label{tab:C2}
+\begin{tabular}{p{3.6cm}p{5.6cm}p{4.6cm}}
+\toprule
+ & Inicio aleatorio (20 semillas) & Inicio $q=0$ con ruido\\
+\midrule
+$|\mathbf M|$ & $8\times10^{-4}$ (m\'ax.\ $1.6\times10^{-3}$) & $6\times10^{-10}$\\
+$\mbar$ & $0.584\pm0.004$ & $0.5998$\\
+\'Angulos en tri\'angulos & media $120.00^\circ$, desv.\ $\approx13^\circ$ & $120.000^\circ$, desv.\ $0$\\
+Tri\'angulos dentro de $\pm5^\circ$ & $31$--$42\,\%$ & $100\,\%$\\
+$\langle|\mathbf S_\triangle|\rangle$ & $\approx0.05$ & $\approx0$\\
+\'Angulos entre promedios de subred & no son $120^\circ$ (p.\,ej.\ $77^\circ,125^\circ,158^\circ$, semilla 42) & $120.00^\circ$, $120.00^\circ$, $120.00^\circ$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+El valor te\'orico de $\mbar$ es la soluci\'on de $m=\Lang(2m/T)$, que a $T=0.5$ vale $0.5998$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{C2_quiver.png}
+\caption{Mapa vectorial de los esp\'ines en el plano (111) para $T=0.5$ y $\omega=1.8$.
+Izquierda: inicializaci\'on aleatoria (semilla 42). Derecha: inicializaci\'on $q=0$ (120$^\circ$ con ruido).
+Los colores indican la subred A, B o C.}
+\label{fig:C2q}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{C2_hist_angulos.png}
+\caption{Histograma de los \'angulos entre esp\'ines dentro de cada tri\'angulo (semilla 42, inicio aleatorio).
+La l\'inea discontinua marca $120^\circ$.}
+\label{fig:C2h}
+\end{figure}
+
+\paragraph{Interpretaci\'on.} El m\'inimo de energ\'ia solo exige $\mathbf S_\triangle=0$ en cada tri\'angulo,
+condici\'on que deja una variedad degenerada de estados. Con inicializaci\'on aleatoria, SOR se
+detiene en un punto fijo de las ecuaciones de campo medio con defectos (por eso $\mbar<0.5998$ y
+$\mathbf S_\triangle\neq0$); con inicializaci\'on ordenada se llega al estado ideal $q=0$.
+
+\subsection{\texorpdfstring{C3. Curva $\mbar(T)$ y temperatura de N\'eel}{C3. Curva de magnitud local vs temperatura y temperatura de Neel}}
+
+Se barri\'o $T\in[0.1,2.5]$ con 5 semillas por temperatura. Se us\'o $\omega=1.8$ para $T\ge0.4$ y
+$\omega\le1.4$ para $T\le0.3$, porque $\omega=1.8$ diverge a temperatura baja (Tabla~\ref{tab:C1b}).
+
+\begin{table}[H]
+\centering
+\caption{Magnitud local promedio $\mbar$: SOR frente a la soluci\'on de $m=\Lang(2m/T)$.}
+\label{tab:C3}
+\begin{tabular}{lccccccccc}
+\toprule
+$T$ & 0.1 & 0.3 & 0.4 & 0.5 & 0.6 & 0.64 & 0.65 & 0.66 & $\ge0.67$\\
+\midrule
+$\mbar$ (SOR) & 0.943 & 0.805 & 0.713 & 0.586 & 0.388 & 0.247 & 0.195 & 0.124 & 0\\
+$\mbar$ (teor\'ia) & --- & --- & 0.726 & 0.600 & 0.397 & 0.255 & 0.203 & 0.129 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.7\textwidth]{C3_m_vs_T.png}
+\caption{Magnitud local promedio $\mbar$ vs.\ temperatura. Los puntos son los resultados de SOR ($L=6$)
+y la curva es la soluci\'on de $m=\Lang(2Jm/T)$. La l\'inea punteada marca $T_N=2J/3$.}
+\label{fig:C3}
+\end{figure}
+
+\paragraph{Estimaci\'on de $T_N$.} Ajustando $\mbar^2$ lineal en $T$ para $0.62\le T\le0.66$ y extrapolando a cero
+se obtiene $T_N=0.667$, igual al valor te\'orico $2J/3$ de la ecuaci\'on~\eqref{eq:TN}. La pendiente de
+$\mbar^2$ medida es $-2.24$ frente a $-2.5$ de la teor\'ia. Num\'ericamente $\mbar$ se anula entre $0.66$ y
+$0.67$. Los valores de SOR quedan entre $2\%$ y $4\%$ por debajo de la teor\'ia porque las semillas aleatorias caen en estados con
+defectos. Por encima de $T_N$ el campo medio da $\mbar=0$ exactamente.
+
+\paragraph{Iteraciones.} Con $\omega=1.8$ las iteraciones crecen de $101$ ($T=0.4$) a $1147$ ($T=0.65$),
+$1866$ ($T=0.66$) y $1742$ ($T=0.67$), y luego bajan a $556$ ($T=0.68$) y $155$ ($T=0.75$): el
+critical slowing down tiene su m\'aximo en torno a $T_N$.
+
+\subsection{C4. Respuesta a un campo externo}
+
+\paragraph{Estimaci\'on te\'orica a $T=0$.} Como cada sitio pertenece a dos tri\'angulos, el campo se reparte como
+$-\tfrac{1}{2}\Hext\cdot\mathbf S_\triangle$ por tri\'angulo:
+\begin{equation}
+  E_\triangle=\frac J2\left(S_\triangle^2-3\right)-\frac{\Hext}{2}\cdot\mathbf S_\triangle
+  \ \Rightarrow\ \mathbf S_\triangle=\frac{\Hext}{2J},\quad
+  \mathbf M=\frac{\mathbf S_\triangle}{3}=\frac{\Hext}{6J},
+\end{equation}
+es decir, $\chi_0=1/(6J)\approx0.167$ para esp\'ines de m\'odulo 1.
+
+\begin{table}[H]
+\centering
+\caption{Respuesta a un campo $\Hext=(H_x,0)$ ($T=0.5$, $\omega=1.8$, 5 semillas).}
+\label{tab:C4}
+\begin{tabular}{lcccccc}
+\toprule
+$H_x$ & 0 & 0.05 & 0.1 & 0.2 & 0.3 & 0.5\\
+\midrule
+$M_x$ & $\approx0$ & 0.0097 & 0.0184 & \textbf{0.0356} & 0.0524 & 0.0862\\
+$\chi=M_x/H_x$ & --- & 0.195 & 0.184 & 0.178 & 0.175 & 0.172\\
+Iteraciones (media) & 122 & 8684 & 3172 & 1721 & 2690 & 561\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{C4_M_vs_H.png}
+\caption{Respuesta lineal $M_x$ vs.\ $H_x$ a $T=0.5$.}
+\label{fig:C4}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{C4_quiver_campo.png}
+\caption{Configuraci\'on de esp\'ines con $\Hext=(0.2,0)$ a $T=0.5$.}
+\label{fig:C4q}
+\end{figure}
+
+\paragraph{Resultados.} Con $\Hext=(0.2,0)$ se obtiene $M_x\approx0.036$ y $M_y\approx0$, frente a
+$M\approx0$ sin campo (con $|M|\sim10^{-3}$ o menor). La magnitud local casi no cambia
+($\mbar=0.5855$ con campo y $0.5857$ sin campo). Los esp\'ines se inclinan hacia el campo (canting) y aparece
+una magnetizaci\'on inducida peque\~na, de aproximadamente $6\,\%$ de $\mbar$. La respuesta es casi lineal, con
+$\chi\approx0.17$--$0.19$, cercana a $\chi_0=0.167$.
+
+\paragraph{Convergencia.} El campo levanta lentamente la degeneraci\'on y hacen falta muchas m\'as iteraciones:
+con $H_x=0.2$ la media fue $1721$, pero la semilla 42 necesit\'o $9424$. Por eso conviene fijar
+\texttt{max\_iter}\,$\ge20000$ (el valor por defecto de $5000$ no alcanza para $\omega=1$).

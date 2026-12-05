@@ -1,0 +1,180 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{amsmath,amssymb,physics}
+\usepackage{graphicx,booktabs,float,caption,hyperref}
+\usepackage[margin=2.5cm]{geometry}
+
+\title{Din\'amica de un Transm\'on Acoplado a un Modo Bos\'onico (cQED)\\
+\large Resultados de la pr\'actica de F\'isica Computacional}
+\author{Lezly Martinez}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Se estudia num\'ericamente un qubit transm\'on y su acoplamiento a una cavidad
+resonante. En la Parte~A se diagonaliza el hamiltoniano del transm\'on por
+diferencias finitas peri\'odicas para tres valores de $E_J/E_C$, y se verifica
+la supresi\'on de la dispersi\'on de carga. En la Parte~B se integra la
+ecuaci\'on de Schr\"odinger del modelo de Jaynes--Cummings con
+\texttt{scipy.integrate.solve\_ivp} y se analizan las oscilaciones de Rabi del
+vac\'io, el colapso y resurgimiento, y el r\'egimen dispersivo.
+\end{abstract}
+
+\section{Parte A: espectro del transm\'on}
+
+\subsection{Modelo y m\'etodo}
+El hamiltoniano del transm\'on es
+\begin{equation}
+\hat H_T = 4E_C\left(-i\dv{}{\varphi}-n_g\right)^2 - E_J\cos\varphi ,
+\end{equation}
+con condiciones peri\'odicas $\psi(\varphi+2\pi)=\psi(\varphi)$. Se discretiz\'o
+$\varphi\in[-\pi,\pi)$ en $N=200$ puntos de paso $h=2\pi/N$. Con diferencias
+centradas, la ecuaci\'on de autovalores queda
+\begin{equation}
+-4E_C\frac{\psi_{j+1}-2\psi_j+\psi_{j-1}}{h^2}
++8iE_Cn_g\frac{\psi_{j+1}-\psi_{j-1}}{2h}
++\left(4E_Cn_g^2-E_J\cos\varphi_j\right)\psi_j=E\psi_j ,
+\end{equation}
+que es una matriz hermítica $N\times N$. Se calcularon $E_0,\dots,E_3$ para
+$n_g\in[-0.5,0.5]$ y $E_J/E_C=1,\,10,\,50$.
+
+\subsection{Bandas de energ\'ia}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{A_bandas_energia.png}
+\caption{Bandas $E_m(n_g)$, $m=0,\dots,3$, en tres reg\'imenes. Las curvas se
+aplanan al aumentar $E_J/E_C$.}
+\label{fig:bandas}
+\end{figure}
+
+\subsection{Frecuencia, anarmonicidad y dispersi\'on de carga}
+Se defini\'o $\omega_{01}=E_1-E_0$ (con $\hbar=1$), la anarmonicidad
+$\alpha=(E_2-E_1)-(E_1-E_0)$ y la dispersi\'on de carga
+$\delta\omega_{01}=\max_{n_g}\omega_{01}-\min_{n_g}\omega_{01}$.
+
+\begin{table}[H]
+\centering
+\caption{Resultados de la Parte A (energ\'ias en unidades de $E_C$).}
+\begin{tabular}{lccc}
+\toprule
+$E_J/E_C$ & $\bar\omega_{01}$ & $\delta\omega_{01}$ & $\bar\alpha$ \\
+\midrule
+1  & 2.322  & $3.10$ & $+1.61$ \\
+10 & 7.769  & $0.251$ & $-1.51$ \\
+50 & 18.937 & $1.06\times10^{-3}$ & $-1.15$ \\
+\bottomrule
+\end{tabular}
+\label{tab:A}
+\end{table}
+
+\textbf{An\'alisis.} La dispersi\'on de carga cae casi tres \'ordenes de magnitud
+entre $E_J/E_C=1$ y $50$, de modo que el qubit se vuelve insensible al ruido de
+carga. En el r\'egimen transm\'on $\alpha$ es negativa y se acerca a $-E_C$
+(el valor $-1.15\,E_C$ incluye correcciones de orden superior en
+$E_C/E_J$). Esta anarmonicidad permite aislar los dos primeros niveles como
+qubit. En $E_J/E_C=1$ los niveles no se parecen a los de un transm\'on, por lo
+que el signo positivo de $\alpha$ no es significativo. Adem\'as,
+$\sqrt{8E_JE_C}-E_C=19\,E_C$ concuerda con el valor num\'erico $18.94\,E_C$.
+
+\subsection{Convergencia respecto a $N$}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{A_convergencia_N.png}
+\caption{Error de $\omega_{01}$ respecto a $N=400$ ($E_J/E_C=50$, $n_g=0$).}
+\label{fig:conv}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{$\omega_{01}/E_C$ en funci\'on de $N$ ($E_J/E_C=50$, $n_g=0$).}
+\begin{tabular}{rc}
+\toprule
+$N$ & $\omega_{01}/E_C$ \\
+\midrule
+20  & 18.41162 \\
+30  & 18.71113 \\
+50  & 18.85967 \\
+100 & 18.92144 \\
+200 & 18.93681 \\
+400 & 18.94064 \\
+\bottomrule
+\end{tabular}
+\end{table}
+Con $N=200$ el error es de unos $4\times10^{-3}\,E_C$ ($\approx0.02\,\%$),
+y decrece como $1/N^2$, consistente con diferencias centradas de segundo orden.
+
+\section{Parte B: din\'amica transm\'on--cavidad}
+
+\subsection{Modelo y m\'etodo}
+El sistema se describe con el hamiltoniano de Jaynes--Cummings
+\begin{equation}
+\hat H_{JC}=\hbar\omega_r\hat a^\dagger\hat a+\frac{\hbar\omega_q}{2}\hat\sigma_z
++\hbar g\left(\hat a^\dagger\hat\sigma_-+\hat a\hat\sigma_+\right),
+\end{equation}
+y su evoluci\'on $i\hbar\,\dv{t}\ket{\Psi}=\hat H_{JC}\ket{\Psi}$ es un sistema
+de EDOs de primer orden para los coeficientes $c_{g,n},c_{e,n}$. Se us\'o
+$\hbar=1$, $\omega_q/2\pi=5$ GHz, $g/2\pi=0.05$ GHz, $N_{\max}=20$ (42 EDOs
+complejas), tiempo en ns, y \texttt{solve\_ivp} con el m\'etodo DOP853
+($\text{rtol}=10^{-10}$, $\text{atol}=10^{-12}$).
+
+\subsection{R\'egimen resonante: oscilaciones de Rabi del vac\'io}
+Con $\omega_r=\omega_q$ y $\ket{\Psi(0)}=\ket{e,0}$ el sistema oscila entre
+$\ket{e,0}$ y $\ket{g,1}$.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{B1_rabi_vacio.png}
+\caption{$P_e(t)$ y $\langle\hat n\rangle(t)$ en el r\'egimen resonante.}
+\end{figure}
+La frecuencia de $P_e(t)$, obtenida por FFT, es $100.0$ MHz, igual a $2g/2\pi$,
+como predice $P_e=\cos^2(gt)$. La norma se conserva con
+$\max|\langle\Psi|\Psi\rangle-1|=6.6\times10^{-9}$.
+
+\subsection{Colapso y resurgimiento}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\textwidth]{B2_colapso_resurgimiento.png}
+\caption{$P_e(t)$ para $\ket{e}\otimes\ket{\alpha}$ con $|\alpha|^2=4$. Las
+l\'ineas punteadas marcan $t_r=2\pi\sqrt{\bar n}/g$ y sus m\'ultiplos.}
+\end{figure}
+Cada n\'umero de fotones $n$ induce una oscilaci\'on de frecuencia
+$2g\sqrt{n+1}$. Como el estado coherente distribuye $n$ en un ancho
+$\sim\sqrt{\bar n}$, las oscilaciones se desfasan (colapso) en
+$t_c\sim 1/g\approx3$ ns y se realinean cerca de
+$t_r=2\pi\sqrt{\bar n}/g=40$ ns (resurgimiento), con r\'eplicas m\'as borrosas
+en 80 y 120 ns. El resurgimiento es una evidencia de la naturaleza discreta del
+campo. Norma: $\max|\langle\Psi|\Psi\rangle-1|=1.0\times10^{-9}$.
+
+\subsection{R\'egimen dispersivo}
+Con $\omega_r/2\pi=6$ GHz, $\Delta/2\pi=-1$ GHz y
+$\ket{\Psi(0)}=\tfrac{1}{\sqrt2}(\ket g+\ket e)\otimes\ket\alpha$, el
+desplazamiento dispersivo es $\chi=g^2/\Delta$, con $\chi/2\pi=-2.5$ MHz.
+La frecuencia de la cavidad es $\omega_r\pm\chi$ seg\'un el estado del
+qubit, por lo que la fase de $\langle\hat a\rangle$ condicionada a $\ket g$ y
+$\ket e$ se separa linealmente.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{B3_dispersivo.png}
+\caption{Fase de $\langle\hat a\rangle$ condicionada al estado del qubit
+(izquierda) y trayectorias en el espacio de fases de la cavidad (derecha).}
+\end{figure}
+La separaci\'on de fase medida es $0.0300$ rad/ns, frente al valor
+$|2\chi|=0.0314$ rad/ns de la teor\'ia a primer orden; la diferencia (4\,\%) se
+atribuye a correcciones de orden superior en $g/\Delta$ y a la dependencia de
+$\chi$ con el n\'umero de fotones. Este desplazamiento dependiente del estado
+es el mecanismo de lectura dispersiva de qubits.
+
+\section{Conclusiones}
+\begin{itemize}
+\item La diagonalizaci\'on por diferencias finitas reproduce el espectro del
+transm\'on, con dispersi\'on de carga $10^{-3}\,E_C$ para $E_J/E_C=50$ y
+convergencia $\propto1/N^2$.
+\item La integraci\'on con \texttt{solve\_ivp} conserva la norma a
+$\sim10^{-9}$ y reproduce la frecuencia de Rabi $2g$, el resurgimiento en
+$t_r\approx40$ ns y el desfase dispersivo $2\chi$ dentro de $\sim4\,\%$.
+\end{itemize}
+
+\end{document}

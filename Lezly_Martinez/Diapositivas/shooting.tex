@@ -1,0 +1,273 @@
+\documentclass[10pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{amsmath,amssymb}
+\graphicspath{{Plan_Dia_U/}}
+\definecolor{UniRed}{RGB}{155,0,0}
+\definecolor{UniDark}{RGB}{40,40,40}
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{headline}{
+  \begin{beamercolorbox}[wd=\paperwidth,ht=0.9cm,center]{section in head/foot}
+        \color{white}\insertsection
+    \end{beamercolorbox}
+}
+\setbeamertemplate{footline}{
+    \leavevmode
+    \begin{beamercolorbox}[wd=\paperwidth,ht=0.35cm,left]{author in head/foot}
+        \hspace{0.3cm} \insertframenumber/\inserttotalframenumber
+        \begin{tikzpicture}[remember picture,overlay]
+        \node[anchor=south east,xshift=0.1cm,yshift=0.1cm]
+        at (current page.south east)
+        {\includegraphics[height=1.2cm]{Logounipamplona.png}};
+        \end{tikzpicture}
+    \end{beamercolorbox}
+}
+\setbeamercolor{section in head/foot}{bg=UniRed,fg=white}
+\setbeamercolor{author in head/foot}{bg=UniDark,fg=white}
+\setbeamercolor{title}{fg=UniRed}
+\setbeamercolor{frametitle}{fg=UniRed}
+\setbeamercolor{itemize item}{fg=UniRed}
+\setbeamercolor{block title}{bg=UniRed,fg=white}
+\setbeamercolor{block body}{bg=UniRed!8,fg=black}
+\usepackage[english]{babel}
+\title{Shooting Method}
+\subtitle{Boundary value problems}
+\author{Lezly Martinez}
+\institute{Universidad de Pamplona}
+\date{\today}
+
+\begin{document}
+{
+\setbeamertemplate{headline}{}
+\setbeamertemplate{footline}{}
+\begin{frame}[plain]
+\begin{tikzpicture}[remember picture,overlay]
+\node[anchor=north, yshift=-0.6cm] at (current page.north)
+{\includegraphics[height=1.5cm]{Encabezado.png}};
+\end{tikzpicture}
+\vspace{2.2cm}
+\centering
+{\Huge \textbf{\textcolor{UniRed}{Shooting Method}}}\\[0.4cm]
+{\large Computational Physics -- Unit 5: Boundary values}\\[0.8cm]
+{\large \textbf{lezly Martinez}}\\
+{\large \today}
+\begin{tikzpicture}[remember picture,overlay]
+\node[anchor=south east,xshift=-0.3cm,yshift=0.3cm]
+at (current page.south east)
+{\includegraphics[height=2.2cm]{Logounipamplona.png}};
+\end{tikzpicture}
+\end{frame}
+}
+
+\section{Context}
+\begin{frame}{Initial values vs. boundary values}
+\begin{itemize}
+  \item \textbf{Initial value problem (IVP):} all conditions are given at the same point $x=a$. It can be integrated directly (Euler, Runge-Kutta).
+  \item \textbf{Boundary value problem (BVP):} conditions are given at \emph{different endpoints} $x=a$ and $x=b$.
+  \item Direct integration is impossible: information is missing at $x=a$.
+  \item Typical in physics: vibrating string, beam deflection, potential well, temperature distribution.
+\end{itemize}
+\end{frame}
+
+\section{Problem statement}
+\begin{frame}{Problem statement}
+Second-order problem with Dirichlet conditions:
+\[
+y'' = f(x,y,y'),\qquad a\le x\le b,
+\qquad y(a)=\alpha,\quad y(b)=\beta
+\]
+\begin{block}{Difficulty}
+We know $y(a)$ but not $y'(a)$. Without the initial slope we cannot use an IVP integrator.
+\end{block}
+\begin{itemize}
+  \item Auxiliary unknown: $s = y'(a)$.
+  \item The BVP becomes a \textbf{root-finding} problem.
+\end{itemize}
+\end{frame}
+
+\section{Main idea}
+\begin{frame}{Idea: ``shooting'' from $x=a$}
+Cannon analogy: fix the starting point and adjust the angle until the target is hit.
+\begin{enumerate}
+  \item \textbf{Guess} a slope $s$ at $x=a$.
+  \item \textbf{Integrate} the IVP: $y(a)=\alpha,\ y'(a)=s$ up to $x=b$.
+  \item \textbf{Compare} the obtained $y(b;s)$ with $\beta$.
+  \item \textbf{Correct} $s$ and repeat until the shot ``hits''.
+\end{enumerate}
+\end{frame}
+
+\section{Formulation}
+\begin{frame}{Residual function and first-order system}
+Define the boundary residual:
+\[
+F(s) = y(b;s) - \beta
+\]
+We look for $s^*$ such that $F(s^*)=0$. To integrate, rewrite as first order with $u_1=y,\ u_2=y'$:
+\[
+\begin{cases}
+u_1' = u_2, & u_1(a)=\alpha\\
+u_2' = f(x,u_1,u_2), & u_2(a)=s
+\end{cases}
+\]
+Each evaluation of $F(s)$ means solving \textbf{one} IVP (e.g., with Runge-Kutta 4).
+\end{frame}
+
+\section{Root finding}
+\begin{frame}{How is $s$ corrected?}
+\begin{itemize}
+  \item \textbf{Bisection:} bracket the root in $[s_1,s_2]$ with $F(s_1)F(s_2)<0$. Robust, linear convergence.
+  \item \textbf{Secant:}
+  \[ s_{k+1}=s_k-F(s_k)\frac{s_k-s_{k-1}}{F(s_k)-F(s_{k-1})} \]
+  \item \textbf{Newton:} $s_{k+1}=s_k-\dfrac{F(s_k)}{F'(s_k)}$, with $F'(s)=z(b)$, where $z$ solves the variational equation
+  \[ z''=\tfrac{\partial f}{\partial y}z+\tfrac{\partial f}{\partial y'}z',\quad z(a)=0,\ z'(a)=1 \]
+\end{itemize}
+\end{frame}
+
+\section{Linear case}
+\begin{frame}{Linear case: only two shots}
+If $y''=p(x)y'+q(x)y+r(x)$, then $F(s)$ is \textbf{linear} in $s$. Solve two IVPs:
+\begin{align*}
+y_1:&\ y_1(a)=\alpha,\ y_1'(a)=0\\
+y_2:&\ y_2(a)=0,\ y_2'(a)=1
+\end{align*}
+and the solution by superposition is
+\[
+y(x)=y_1(x)+\frac{\beta-y_1(b)}{y_2(b)}\,y_2(x)
+\]
+(requires $y_2(b)\neq 0$). No iteration needed.
+\end{frame}
+
+\section{Algorithm}
+\begin{frame}{Shooting method algorithm}
+\begin{enumerate}
+  \item Choose two initial guesses $s_0, s_1$ (or an interval).
+  \item Integrate the IVP with $y'(a)=s_k$ up to $x=b$ (RK4, step $h$).
+  \item Compute $F(s_k)=y(b;s_k)-\beta$.
+  \item If $|F(s_k)|<\varepsilon$: \textbf{stop}.
+  \item Update $s_{k+1}$ (secant, Newton or bisection).
+  \item Return to step 2.
+\end{enumerate}
+\vspace{0.2cm}
+Output: $s^*\approx y'(a)$ and the solution $y(x)$ on the grid.
+\end{frame}
+
+\section{Truncation}
+\begin{frame}{How is the method truncated?}
+The integrator truncates the Taylor series
+\[
+y(x+h)=y+hy'+\tfrac{h^2}{2}y''+\tfrac{h^3}{6}y'''+\cdots
+\]
+\begin{itemize}
+  \item \textbf{Euler:} cut after the $h$ term. Local error $O(h^2)$, global $O(h)$.
+  \item \textbf{RK4:} matches up to $h^4$. Local error $O(h^5)$, global $O(h^4)$.
+  \item The \textbf{iteration} is also truncated: it stops when $|F(s_k)|<\varepsilon$.
+\end{itemize}
+\begin{block}{Rule of thumb}
+The integrator's truncation error should be smaller than the root tolerance.
+\end{block}
+\end{frame}
+
+\section{Error}
+\begin{frame}{How is the error established?}
+\begin{itemize}
+  \item \textbf{Boundary error:} $|F(s_k)|=|y(b;s_k)-\beta|<\varepsilon$.
+  \item \textbf{Slope error:} $|s_{k+1}-s_k|<\varepsilon_s$.
+  \item \textbf{Integrator error (Richardson):} for order $p$,
+  \[ E\approx\frac{y_h(b)-y_{h/2}(b)}{2^{p}-1} \]
+  \item \textbf{Propagation:} an error $\delta s$ in $y'(a)$ yields $\delta y(x)\approx z(x)\,\delta s$, where $z$ may grow like $e^{L(x-a)}$.
+\end{itemize}
+Total error $\approx$ truncation $O(h^p)$ + root tolerance $\times$ sensitivity.
+\end{frame}
+
+\section{Example}
+\begin{frame}{Example: $y''=y$, $y(0)=0$, $y(1)=1$}
+Exact solution: $y(x)=\dfrac{\sinh x}{\sinh 1}$, so $y'(0)=\dfrac{1}{\sinh 1}\approx 0.850918$.
+
+Since it is linear, $F(s)=s\sinh 1-1$ and two shots suffice:
+\begin{center}
+\begin{tabular}{c|c|c}
+$s$ & $y(1;s)$ & $F(s)$\\ \hline
+0 & 0 & $-1$\\
+1 & $1.1752$ & $0.1752$
+\end{tabular}
+\end{center}
+Secant: $s^*=1-0.1752\cdot\dfrac{1-0}{0.1752-(-1)}=0.8509$.
+\end{frame}
+
+\section{Physics example}
+\begin{frame}{Physics example: vertical throw with drag}
+A particle is thrown upward and must return to the ground at $T=2$ s. What initial speed $v_0$ is needed?
+\[
+y''=-g-k\,y',\quad y(0)=0,\ y(2)=0,\quad g=9.81,\ k=0.5\ \text{s}^{-1}
+\]
+Unknown: $s=y'(0)=v_0$. Two shots (linear case):
+\begin{center}
+\begin{tabular}{c|c}
+$s$ (m/s) & $F(s)=y(2;s)$ (m)\\ \hline
+0 & $-14.44$\\
+10 & $-1.79$
+\end{tabular}
+\end{center}
+Secant: $v_0\approx 11.42$ m/s \ (without drag it would be $gT/2=9.81$ m/s).
+\end{frame}
+
+\section{Implementation}
+\begin{frame}[fragile]{Python implementation}
+\footnotesize
+\begin{verbatim}
+import numpy as np
+from scipy.integrate import solve_ivp
+from scipy.optimize import brentq
+
+def F(s):
+    sol = solve_ivp(lambda x,u: [u[1], u[0]],
+                    [0, 1], [0, s],
+                    rtol=1e-10, atol=1e-12)
+    return sol.y[0, -1] - 1.0   # y(b;s) - beta
+
+s_opt = brentq(F, 0, 2)         # s ~ 0.850918
+\end{verbatim}
+\normalsize
+\texttt{odeint}/\texttt{solve\_ivp} (unit 5) can be combined with any root finder.
+\end{frame}
+
+\section{Pros and cons}
+\begin{frame}{Advantages and disadvantages}
+\begin{columns}[t]
+\column{0.48\textwidth}
+\textbf{\textcolor{UniRed}{Advantages}}
+\begin{itemize}
+  \item Reuses well-known IVP integrators.
+  \item Easy to implement.
+  \item Very efficient for linear problems (2 shots).
+  \item Adaptive error control in the integrator.
+\end{itemize}
+\column{0.48\textwidth}
+\textbf{\textcolor{UniRed}{Disadvantages}}
+\begin{itemize}
+  \item Sensitive to the initial guess of $s$.
+  \item Unstable if the solution grows exponentially.
+  \item May fail to converge in nonlinear problems.
+  \item Costly: many IVPs per iteration.
+\end{itemize}
+\end{columns}
+\vspace{0.2cm}
+\small Alternatives: multiple shooting and the relaxation method.
+\end{frame}
+
+\section{Conclusions}
+\begin{frame}{Conclusions}
+\begin{itemize}
+  \item Shooting turns a BVP into a root-finding problem on $s=y'(a)$.
+  \item Error depends on the integrator order and the root tolerance.
+  \item For linear problems it is exact in two shots (up to integrator error).
+  \item For unstable problems use \textbf{multiple shooting} or \textbf{relaxation}.
+\end{itemize}
+\vspace{0.2cm}
+\footnotesize\textbf{References:} Burden \& Faires, \emph{Numerical Analysis}; Press et al., \emph{Numerical Recipes}; Landau \& Páez, \emph{Computational Physics}.
+\end{frame}
+
+\end{document}

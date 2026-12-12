@@ -1,0 +1,590 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathpazo}
+\linespread{1.04}
+\usepackage[top=2.2cm,bottom=2.2cm,left=1.7cm,right=1.7cm,columnsep=0.65cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{microtype}
+\usepackage{lettrine}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{enumitem}
+\usepackage{stfloats}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{decorations.pathmorphing,arrows.meta}
+\usepackage[font=small,labelfont=bf,labelsep=period,justification=justified]{caption}
+\usepackage[hidelinks]{hyperref}
+
+%---------------- Colores ----------------
+\definecolor{azul}{RGB}{0,58,112}
+\definecolor{cobre}{RGB}{190,85,20}
+\definecolor{fondo}{RGB}{238,243,249}
+
+%---------------- Nombres en español, estilo revista ----------------
+\renewcommand{\figurename}{FIG.}
+\renewcommand{\tablename}{TABLA}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\thesection.\Alph{subsection}}
+
+\titleformat{\section}{\centering\small\bfseries\color{azul}}{\thesection.}{0.5em}{\MakeUppercase}
+\titlespacing*{\section}{0pt}{1.4em}{0.7em}
+\titleformat{\subsection}{\small\bfseries\itshape}{\Alph{subsection}.}{0.5em}{}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.4em}
+
+%---------------- Encabezados ----------------
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\footnotesize\textsc{S. Vargas}}
+\fancyhead[R]{\footnotesize\textit{Dinámica de un transmón acoplado a un modo bosónico}}
+\fancyfoot[C]{\footnotesize\color{azul}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{azul}\leaders\hrule height \headrulewidth\hfill}}
+\fancypagestyle{primera}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}%
+  \fancyfoot[C]{\footnotesize\color{azul}\thepage}}
+
+\setlength{\parindent}{1em}
+\setlist{itemsep=1pt,topsep=3pt,leftmargin=1.2em}
+
+\begin{document}
+
+%======================== BLOQUE DE TÍTULO ========================
+\twocolumn[{
+\thispagestyle{primera}
+\noindent{\color{azul}\rule{\textwidth}{2pt}}\par\vspace{1pt}
+\noindent{\footnotesize\textsc{Física Computacional 2 \,·\, Universidad de Pamplona}\hfill
+\textsc{Informe de práctica \,·\, cQED}}\par\vspace{-1pt}
+\noindent{\color{azul}\rule{\textwidth}{0.4pt}}\par
+
+\vspace{1.2em}
+\begin{center}
+{\LARGE\bfseries Dinámica de un transmón acoplado a un modo bosónico:\\[3pt]
+espectro, oscilaciones de Rabi y decoherencia}
+
+\vspace{0.9em}
+{\large\textsc{Sebastián Vargas}}\\[2pt]
+{\small\itshape Programa de Física, Universidad de Pamplona, Colombia}
+\end{center}
+
+\vspace{0.6em}
+\begin{tcolorbox}[colback=fondo,colframe=azul,boxrule=0.6pt,arc=1pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt]
+\begin{minipage}[c]{0.60\linewidth}
+\small\setlength{\parindent}{0pt}
+Se resuelve numéricamente el problema de autovalores del transmón (ecuación de
+Mathieu) con diferencias finitas centradas y $N=200$ puntos, y se obtienen sus
+bandas de energía $E_m(n_g)$ en los regímenes de carga, intermedio y transmón,
+junto con un análisis de convergencia respecto a $N$. Después se integra con
+Runge--Kutta de 4.º orden la ecuación de Schrödinger del modelo de
+Jaynes--Cummings (transmón de dos niveles acoplado a una cavidad) en tres casos:
+oscilaciones de Rabi en el vacío, colapso y resurgimiento, y régimen dispersivo.
+Se verifica la conservación de la norma y, como extensión, se incluye la
+decoherencia mediante la ecuación maestra de Lindblad.
+
+\vspace{4pt}
+\textbf{Palabras clave:} transmón, cQED, ecuación de Mathieu, Jaynes--Cummings,
+Runge--Kutta, ecuación de Lindblad.
+\end{minipage}\hfill
+\begin{minipage}[c]{0.37\linewidth}
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,scale=0.88,font=\scriptsize]
+  % ---- Transmón: pozo cosenoidal ----
+  \draw[->,gray] (-1.65,0)--(1.75,0) node[right]{$\varphi$};
+  \draw[gray!70,dashed,domain=-0.9:0.9,smooth,samples=40] plot (\x,{2.963*\x*\x});
+  \draw[very thick,azul,domain=-1.414:1.414,smooth,samples=90]
+        plot (\x,{1.2*(1-cos(\x/0.45 r))});
+  \draw[thick] (-0.286,0.234)--(0.286,0.234) node[midway,above=-1pt]{$|g\rangle$};
+  \draw[thick] (-0.509,0.688)--(0.509,0.688) node[midway,above=-1pt]{$|e\rangle$};
+  \draw[thick] (-0.675,1.115)--(0.675,1.115) node[midway,above=-1pt]{$|f\rangle$};
+  \draw[thick] (-0.825,1.511)--(0.825,1.511);
+  \node[azul] at (0,-0.32) {transmón};
+  % ---- Cavidad: oscilador armónico ----
+  \draw[->,gray] (2.35,0)--(5.75,0);
+  \draw[very thick,cobre,domain=2.45:5.55,smooth,samples=40] plot (\x,{(\x-4)*(\x-4)});
+  \draw[thick] (3.524,0.227)--(4.476,0.227) node[midway,above=-1pt]{$|0\rangle$};
+  \draw[thick] (3.175,0.681)--(4.825,0.681) node[midway,above=-1pt]{$|1\rangle$};
+  \draw[thick] (2.934,1.136)--(5.066,1.136) node[midway,above=-1pt]{$|2\rangle$};
+  \draw[thick] (2.739,1.590)--(5.261,1.590) node[midway,above=-1pt]{$|3\rangle$};
+  \node[cobre] at (4,-0.32) {cavidad};
+  % ---- Acoplamiento ----
+  \draw[{Stealth}-{Stealth},decorate,decoration={snake,amplitude=1.2pt,segment length=6pt,
+        pre length=3pt,post length=3pt}] (0.7,0.688)--(3.0,0.681)
+        node[midway,above=2pt]{$g$};
+\end{tikzpicture}\\[2pt]
+{\scriptsize\itshape Niveles desiguales (transmón) frente a niveles\\ equidistantes (cavidad).}
+\end{minipage}
+\end{tcolorbox}
+\vspace{1.2em}
+}]
+
+%======================== I. INTRODUCCIÓN ========================
+\section{Introducción}
+
+\lettrine[lines=2,findent=2pt,nindent=0pt]{\color{azul}U}{n transmón} es un
+circuito superconductor formado por una unión Josephson en paralelo con un
+capacitor grande~\cite{koch}. A temperaturas de milikelvin se comporta como un
+``átomo artificial'': tiene niveles de energía discretos, y sus dos niveles más
+bajos, $|g\rangle$ y $|e\rangle$, se usan como qubit~\cite{krantz}. Para ser un
+buen qubit necesita dos cosas: que sus niveles no estén igualmente espaciados
+(\emph{anarmonicidad}), para poder excitar solo la transición $g\to e$, y que sus
+energías no dependan del ruido de carga del entorno.
+
+Cuando el transmón se acopla a un resonador de microondas (una ``cavidad'' cuyos
+cuantos son fotones), ambos intercambian energía; esta es la arquitectura de la
+electrodinámica cuántica de circuitos (cQED)~\cite{blais}. Esta práctica estudia
+las dos cosas: el espectro del transmón (Fase~1) y su dinámica con la cavidad
+(Fase~2). En todo el trabajo se usa $\hbar=1$.
+
+%======================== II. FASE 1 ========================
+\section{Fase 1: espectro del transmón}
+
+\subsection{Modelo}
+
+El Hamiltoniano del transmón en la base de fase $\varphi\in[-\pi,\pi)$ es
+\begin{equation}
+\hat H_T = 4E_C\left(-i\frac{d}{d\varphi}-n_g\right)^2 - E_J\cos\varphi ,
+\end{equation}
+donde $E_C$ es la energía de carga, $E_J$ la energía Josephson y $n_g$ la carga
+de compuerta. Desarrollando el cuadrado se obtiene la ecuación de autovalores
+\begin{equation}
+\begin{aligned}
+&-4E_C\,\psi'' + 8iE_Cn_g\,\psi'\\
+&\quad+\left(4E_Cn_g^2 - E_J\cos\varphi\right)\psi = E\,\psi ,
+\end{aligned}
+\label{eq:mathieu}
+\end{equation}
+con la condición de frontera periódica $\psi(\varphi+2\pi)=\psi(\varphi)$, que
+expresa que $\varphi$ es un ángulo. Todas las energías se miden en unidades de
+$E_C$ (se toma $E_C=1$), de modo que solo importa el cociente $E_J/E_C$.
+
+\subsection{Método numérico}
+
+\textbf{Malla.} Se usan $N=200$ puntos igualmente espaciados:
+\begin{equation}
+h=\frac{2\pi}{N},\qquad \varphi_j=-\pi+jh,\quad j=0,\dots,N-1 .
+\end{equation}
+El punto $\varphi=\pi$ no se incluye porque coincide con $\varphi=-\pi$. La
+función de onda se convierte en el vector $\psi_j=\psi(\varphi_j)$.
+
+\textbf{Derivadas.} Se aproximan con diferencias finitas centradas:
+\begin{equation}
+\psi''_j\approx\frac{\psi_{j+1}-2\psi_j+\psi_{j-1}}{h^2},\qquad
+\psi'_j\approx\frac{\psi_{j+1}-\psi_{j-1}}{2h}.
+\label{eq:dif}
+\end{equation}
+La condición periódica significa que el vecino de $j=N-1$ es $j=0$, y viceversa.
+En el código esto se hace con una matriz de desplazamiento $S$ tal que
+$(S\psi)_j=\psi_{j+1}$, construida con \texttt{np.roll}, que ``da la vuelta'' en
+los extremos. Así, las derivadas son las matrices
+\begin{equation}
+D_2=\frac{S-2I+S^T}{h^2},\qquad D_1=\frac{S-S^T}{2h}.
+\end{equation}
+
+\textbf{Matriz del Hamiltoniano.} Sustituyendo en (\ref{eq:mathieu}):
+\begin{equation}
+\begin{aligned}
+H &= -4E_C\,D_2 + 8iE_Cn_g\,D_1\\
+&\quad+ \mathrm{diag}\!\left(4E_Cn_g^2-E_J\cos\varphi_j\right).
+\end{aligned}
+\end{equation}
+Esta matriz es hermítica: $D_2$ es real y simétrica, y $D_1$ es real y
+antisimétrica ($D_1^T=-D_1$), por lo que $iD_1$ es hermítica. Sus autovalores
+son reales y se calculan con \texttt{numpy.linalg.eigvalsh}, que los devuelve
+ordenados. Se toman los cuatro primeros, $E_0,\dots,E_3$.
+
+\textbf{Cantidades calculadas.} En $n_g=0$:
+\begin{equation}
+\omega_{01}=E_1-E_0,\qquad \alpha=(E_2-E_1)-(E_1-E_0),
+\end{equation}
+y la dispersión de carga de la frecuencia del qubit,
+$\delta\omega_{01}=|\omega_{01}(n_g\!=\!0.5)-\omega_{01}(n_g\!=\!0)|$, que mide
+cuánto cambia $\omega_{01}$ con $n_g$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig1_bandas.png}
+\caption{Bandas de energía $E_m(n_g)$ con $N=200$ para $E_J/E_C=1$ (qubit de
+carga), 10 (intermedio) y 50 (transmón). A cada nivel se le resta el mínimo de
+$E_0$ y se divide por $\omega_{01}$ en $n_g=0$.}
+\label{fig:bandas}
+\end{figure*}
+
+\subsection{Bandas de energía $E_m(n_g)$}
+
+Se calcularon $E_0,\dots,E_3$ para 101 valores de $n_g\in[-0.5,0.5]$ y para
+$E_J/E_C=1$, 10 y 50 (Fig.~\ref{fig:bandas}).
+\begin{itemize}
+\item Con $E_J/E_C=1$ las energías dependen fuertemente de $n_g$: los niveles casi
+se cruzan en $n_g=\pm0.5$ y en $n_g=0$. Un ruido en $n_g$ cambiaría mucho la
+frecuencia del qubit.
+\item Con $E_J/E_C=10$ la dependencia es mucho menor, aunque todavía visible en los
+niveles superiores.
+\item Con $E_J/E_C=50$ las bandas son prácticamente horizontales: el transmón es
+casi insensible a la carga.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Resultados de la Fase 1 con $N=200$ (energías en unidades de $E_C$).}
+\label{tab:fase1}
+\begin{tabular}{cccc}
+\toprule
+$E_J/E_C$ & $\omega_{01}$ & $\alpha$ & $\delta\omega_{01}$\\
+\midrule
+1  & 4.1006  & $-3.9789$ & $3.1$\\
+10 & 7.8987  & $-2.5493$ & $0.25$\\
+50 & 18.9368 & $-1.1529$ & $\le 1.1\times10^{-3}\,{}^{\dagger}$\\
+\bottomrule
+\end{tabular}\\[3pt]
+{\footnotesize ${}^{\dagger}$Cota superior; ver la Sec.~\ref{sec:conv}.}
+\end{table}
+
+La Tabla~\ref{tab:fase1} resume las cantidades principales. La anarmonicidad se
+acerca a $-E_C$ al crecer $E_J/E_C$ ($\alpha=-1.15\,E_C$ en $E_J/E_C=50$; el valor
+$-E_C$ es la primera aproximación teórica~\cite{koch}). Es decir, el transmón
+conserva niveles desiguales y sigue sirviendo como qubit. Al mismo tiempo, la
+dispersión de carga baja en más de tres órdenes de magnitud de $E_J/E_C=1$ a
+$E_J/E_C=50$.
+
+\subsection{Convergencia respecto a $N$}
+\label{sec:conv}
+
+Para comprobar que $N=200$ es suficiente, se repitió el cálculo con
+$N=25,50,100,200$ y se midió cuánto cambia cada resultado al duplicar $N$:
+\begin{equation}
+d(N)=\left|Q(N)-Q(N/2)\right| .
+\end{equation}
+
+\textbf{Qué se espera.} Desarrollando en serie de Taylor
+\begin{equation}
+\psi_{j\pm1}=\psi_j\pm h\psi'_j+\tfrac{h^2}{2}\psi''_j\pm\tfrac{h^3}{6}\psi'''_j+\dots
+\end{equation}
+y sustituyendo en (\ref{eq:dif}), los errores de las dos fórmulas son
+$\tfrac{h^2}{12}\psi''''$ y $\tfrac{h^2}{6}\psi'''$. El error es de orden $h^2$ y,
+como $h=2\pi/N$, debe caer como $N^{-2}$: al duplicar $N$, el cambio $d(N)$ debe
+dividirse aproximadamente entre 4.
+
+\begin{table*}[t]
+\centering
+\caption{Convergencia de $\omega_{01}$ y $\alpha$ con $N$ (en $n_g=0$, unidades de $E_C$).}
+\label{tab:conv}
+\begin{tabular}{ccccccc}
+\toprule
+ & \multicolumn{2}{c}{$E_J/E_C=1$} & \multicolumn{2}{c}{$E_J/E_C=10$} & \multicolumn{2}{c}{$E_J/E_C=50$}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+$N$ & $\omega_{01}$ & $\alpha$ & $\omega_{01}$ & $\alpha$ & $\omega_{01}$ & $\alpha$\\
+\midrule
+25  & 4.080005 & $-3.957680$ & 7.849478 & $-2.515735$ & 18.607174 & $-1.401885$\\
+50  & 4.095710 & $-3.973846$ & 7.887111 & $-2.541216$ & 18.859674 & $-1.209303$\\
+100 & 4.099643 & $-3.977894$ & 7.896415 & $-2.547690$ & 18.921443 & $-1.164066$\\
+200 & 4.100627 & $-3.978906$ & 7.898734 & $-2.549315$ & 18.936805 & $-1.152923$\\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig2_convergencia.png}
+\caption{Cambio de $\omega_{01}$ y $\alpha$ al duplicar $N$. La línea discontinua
+tiene pendiente $-2$.}
+\label{fig:conv}
+\end{figure}
+
+En la Fig.~\ref{fig:conv} los puntos siguen la pendiente $-2$: el método converge
+como se espera. Al pasar de $N=100$ a $N=200$, $\omega_{01}$ cambia $0.001$
+($E_J/E_C=1$), $0.002$ (10) y $0.015$ (50), es decir, menos del $0.1\,\%$ de su
+valor; $\alpha$ cambia menos del $0.1\,\%$ para $E_J/E_C=1$ y 10, y un $1\,\%$
+para 50 (Tabla~\ref{tab:conv}). Como el error se divide entre 4 en cada
+duplicación, el error restante en $N=200$ es aproximadamente un tercio de ese
+último cambio. Por tanto, $N=200$ es suficiente para las bandas, para
+$\omega_{01}$ y para $\alpha$.
+
+\textbf{Una limitación.} La dispersión de carga en $E_J/E_C=50$ es un número muy
+pequeño, y ahí la convergencia es más exigente. Con $N=25,50,100,200$ se obtiene
+$\delta\omega_{01}=7.0\times10^{-2}$, $1.8\times10^{-2}$, $4.4\times10^{-3}$ y
+$1.1\times10^{-3}$: el valor sigue bajando a la cuarta parte cada vez que se
+duplica $N$. A este $N$, la dispersión calculada está dominada por el error de
+discretización y no por la física, de modo que con $N=200$ solo puede afirmarse
+que $\delta\omega_{01}\le1.1\times10^{-3}E_C$ para $E_J/E_C=50$. Para
+$E_J/E_C=1$ y 10 la dispersión sí está convergida.
+
+%======================== III. FASE 2 ========================
+\section{Fase 2: dinámica transmón--cavidad}
+
+\subsection{Modelo}
+
+Se trunca el transmón a sus dos primeros niveles $|g\rangle,|e\rangle$ y se acopla
+a la cavidad, con operadores $\hat a$ (destruye un fotón) y $\hat a^\dagger$ (crea
+un fotón). El Hamiltoniano de Jaynes--Cummings~\cite{jc} es
+\begin{equation}
+\hat H_{JC}=\omega_r\hat a^\dagger\hat a+\frac{\omega_q}{2}\hat\sigma_z
++g\left(\hat a^\dagger\hat\sigma_-+\hat a\hat\sigma_+\right).
+\end{equation}
+El primer término es la energía de los fotones; el segundo, la del qubit
+($\hat\sigma_z=+1$ en $|e\rangle$ y $-1$ en $|g\rangle$); el tercero describe el
+intercambio: $\hat a^\dagger\hat\sigma_-$ baja el qubit y crea un fotón, y
+$\hat a\hat\sigma_+$ hace lo contrario.
+
+Parámetros: $\omega_q/2\pi=5.0$~GHz, $g/2\pi=0.05$~GHz y un máximo de
+$N_{\max}=20$ fotones. El tiempo se mide en ns y las frecuencias angulares en
+rad/ns ($\omega=2\pi f$, con $f$ en GHz).
+
+\subsection{Método numérico}
+
+\textbf{Vector de estado.} El estado
+$|\Psi(t)\rangle=\sum_{n=0}^{20}\left(c_{g,n}|g,n\rangle+c_{e,n}|e,n\rangle\right)$
+se guarda como un vector de $2\times21=42$ números complejos en el orden
+$(c_{g,0},\dots,c_{g,20},c_{e,0},\dots,c_{e,20})$. El operador $\hat a$ es una
+matriz con $\sqrt1,\dots,\sqrt{20}$ sobre la diagonal (porque
+$\hat a|n\rangle=\sqrt n\,|n-1\rangle$), y los del qubit son matrices $2\times2$.
+El sistema completo se arma con el producto de Kronecker
+(\texttt{np.kron(qubit, cavidad)}), que respeta ese orden.
+
+\textbf{Marco rotante.} El número de excitaciones
+$\hat N=\hat a^\dagger\hat a+\tfrac12\hat\sigma_z$ se conserva, porque el término
+de intercambio quita un fotón y sube el qubit, o al revés. Como
+\begin{equation}
+\begin{aligned}
+\omega_r\hat a^\dagger\hat a+\frac{\omega_q}{2}\hat\sigma_z
+&=\omega_r\hat N+\frac{\Delta}{2}\hat\sigma_z,\\
+\Delta&=\omega_q-\omega_r ,
+\end{aligned}
+\end{equation}
+la parte $\omega_r\hat N$ solo añade fases que no cambian $P_e$ ni
+$\langle\hat n\rangle$, y se puede quitar. Se integra entonces
+\begin{equation}
+\hat H=\frac{\Delta}{2}\hat\sigma_z+g\left(\hat a\hat\sigma_++\hat a^\dagger\hat\sigma_-\right).
+\end{equation}
+Esto evita las oscilaciones rápidas ($\omega_r\sim30$~rad/ns por fotón) y permite
+un paso de tiempo mucho mayor. La fase del campo queda medida respecto a
+$\omega_r$.
+
+\textbf{Integración.} La ecuación de Schrödinger $i\,\dot{\mathbf c}=H\mathbf c$
+es un sistema de 42 EDOs lineales. Se integra con Runge--Kutta de 4.º orden y paso
+$dt=0.01$~ns, con $f(\mathbf c)=-iH\mathbf c$:
+\begin{equation}
+\begin{aligned}
+k_1&=f(\mathbf c_i),\\
+k_2&=f(\mathbf c_i+\tfrac{dt}{2}k_1),\\
+k_3&=f(\mathbf c_i+\tfrac{dt}{2}k_2),\\
+k_4&=f(\mathbf c_i+dt\,k_3),\\
+\mathbf c_{i+1}&=\mathbf c_i+\tfrac{dt}{6}(k_1+2k_2+2k_3+k_4).
+\end{aligned}
+\end{equation}
+
+\textbf{Observables.}
+\begin{equation}
+\begin{aligned}
+P_e&=\textstyle\sum_n|c_{e,n}|^2,\\
+\langle\hat n\rangle&=\textstyle\sum_n n\left(|c_{g,n}|^2+|c_{e,n}|^2\right),\\
+\langle\Psi|\Psi\rangle&=\textstyle\sum_n\left(|c_{g,n}|^2+|c_{e,n}|^2\right).
+\end{aligned}
+\end{equation}
+
+\textbf{Estado coherente.} Para $|\alpha|^2=4$ se usa $\alpha=2$ y
+\begin{equation}
+c_n=e^{-|\alpha|^2/2}\,\frac{\alpha^n}{\sqrt{n!}},
+\end{equation}
+normalizado después de truncar en $n=20$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig3_Pe_n.png}
+\caption{$P_e(t)$ (arriba) y $\langle\hat n(t)\rangle$ (abajo). Izquierda: régimen
+resonante desde $|e,0\rangle$; la línea punteada es la solución analítica
+$\cos^2 gt$. Centro: resonante desde $|e\rangle\otimes|\alpha\rangle$ con
+$|\alpha|^2=4$. Derecha: régimen dispersivo ($\omega_r/2\pi=6$~GHz) desde
+$\tfrac{1}{\sqrt2}(|g\rangle+|e\rangle)\otimes|\alpha\rangle$.}
+\label{fig:Pen}
+\end{figure*}
+
+\subsection{Resultados: $P_e(t)$ y $\langle\hat n(t)\rangle$}
+
+La Fig.~\ref{fig:Pen} muestra los tres experimentos.
+
+\textbf{1. Régimen resonante} ($\omega_r=\omega_q$, estado $|e,0\rangle$). Solo
+participan $|e,0\rangle$ y $|g,1\rangle$, y la solución exacta es
+$P_e=\cos^2 gt=\tfrac12(1+\cos2gt)$ y $\langle\hat n\rangle=\sin^2 gt$. El qubit
+emite un fotón a la cavidad y lo vuelve a absorber: son las oscilaciones de Rabi
+en el vacío. La transformada de Fourier de $P_e$ da una frecuencia de
+$0.6282$~rad/ns, frente a $2g=0.6283$~rad/ns, así que la frecuencia de
+oscilación coincide con $2g$. El periodo es $\pi/g=10$~ns, y
+$P_e+\langle\hat n\rangle=1$ en todo momento.
+
+\textbf{2. Colapso y resurgimiento} ($|e\rangle\otimes|\alpha\rangle$). El estado
+coherente es una superposición de distintos números de fotones $n$, y cada
+componente oscila con su propia frecuencia $2g\sqrt{n+1}$. Al principio las
+oscilaciones se desfasan entre sí y $P_e$ se queda cerca de $0.5$ en unos
+5--10~ns (\emph{colapso}). Más tarde vuelven a ponerse en fase y las oscilaciones
+reaparecen, con un máximo cerca de 48~ns (\emph{resurgimiento}). Una estimación
+sencilla del tiempo de resurgimiento es
+$t_r\approx2\pi\sqrt{\bar n+1}/g\approx45$~ns. El resurgimiento existe porque el
+número de fotones es discreto: es un efecto cuántico. Como el número de
+excitaciones se conserva, $\langle\hat n\rangle+P_e=5$ en todo momento, y por eso
+las dos curvas son una el espejo de la otra.
+
+\textbf{3. Régimen dispersivo} ($\omega_r/2\pi=6$~GHz, $\Delta/2\pi=-1$~GHz). Como
+$|\Delta|\gg g$, casi no hay intercambio de energía: $P_e$ y
+$\langle\hat n\rangle$ cambian muy poco. Al inicio aparecen oscilaciones rápidas,
+de periodo cercano a 1~ns, que se promedian, y $P_e$ se estabiliza en $0.40$
+($\langle\hat n\rangle$ en $4.10$). Ese pequeño corrimiento se debe a que los
+estados $|e,n\rangle$ y $|g,n+1\rangle$ no son exactamente estacionarios: el
+acoplamiento los mezcla con un ángulo $\approx g\sqrt{n+1}/\Delta$, y una
+estimación a primer orden da $\Delta P_e\approx g\alpha/\Delta=-0.1$, que
+coincide con lo observado.
+
+\subsection{Fase del modo bosónico}
+
+En el régimen dispersivo el efecto principal no está en las poblaciones sino en la
+\emph{fase} del campo. Se calculó $\langle\hat a\rangle$ por separado en la parte
+del estado con el qubit en $|g\rangle$ y en la parte con el qubit en $|e\rangle$:
+\begin{equation}
+\langle\hat a\rangle_q=\frac{\sum_n\sqrt{n+1}\;c^*_{q,n}\,c_{q,n+1}}{\sum_n|c_{q,n}|^2},
+\qquad q=g,e .
+\end{equation}
+La teoría del régimen dispersivo~\cite{blais} predice que la frecuencia de la
+cavidad se desplaza a $\omega_r\pm\chi$ según el estado del qubit, con
+\begin{equation}
+\chi=\frac{g^2}{\Delta}=2\pi\times(-2.5\ \text{MHz}),
+\end{equation}
+de modo que la fase del campo gira como $\pm\chi t$, en sentidos opuestos.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.80\textwidth]{fig4_fase_dispersivo.png}
+\caption{Régimen dispersivo. Izquierda: fase de $\langle\hat a\rangle$ cuando el
+qubit está en $g$ y en $e$; las líneas punteadas son $\pm\chi t$. Derecha:
+trayectoria de $\langle\hat a\rangle$ en el plano complejo desde $\alpha=2$
+(punto negro) hasta 150~ns.}
+\label{fig:fase}
+\end{figure*}
+
+La Fig.~\ref{fig:fase} confirma la predicción: las dos fases se separan
+linealmente siguiendo $\pm\chi t$ (a 100~ns valen $\pm1.53$~rad, frente a
+$\pm1.57$~rad predichos). En el plano complejo, el campo de cada rama recorre un
+arco en sentido contrario. La cavidad ``registra'' el estado del qubit en su fase;
+este es el principio con el que se mide un qubit en la práctica. El borde grueso
+de las curvas cerca del inicio corresponde a las mismas oscilaciones rápidas
+descritas en el experimento~3.
+
+\subsection{Conservación de la norma}
+
+La evolución exacta es unitaria y conserva $\langle\Psi|\Psi\rangle=1$. La
+Fig.~\ref{fig:norma} muestra la desviación numérica.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{fig5_norma.png}
+\caption{Desviación de la norma $|\langle\Psi|\Psi\rangle-1|$ con RK4 y
+$dt=0.01$~ns.}
+\label{fig:norma}
+\end{figure}
+
+La desviación máxima es $6\times10^{-14}$ (experimento~1), $4\times10^{-11}$
+(experimento~2) y $2\times10^{-7}$ (experimento~3): la norma se conserva muy bien.
+Crece lentamente con el tiempo porque RK4 no es exactamente unitario. Para un modo
+de energía $\lambda$, un paso multiplica la amplitud por el polinomio de Taylor de
+$e^{-i\lambda dt}$ hasta cuarto orden, $R$; con $x=\lambda\,dt$ se cumple
+\begin{equation}
+|R|^2=1-\frac{x^6}{72}+\frac{x^8}{576},
+\end{equation}
+así que en cada paso se pierde una fracción muy pequeña de la norma, que se
+acumula. El experimento~3 pierde más porque tiene energías más grandes (el
+término $\Delta/2$).
+
+%======================== IV. EXTENSIÓN ========================
+\section{Extensión: decoherencia}
+
+Un sistema real pierde energía hacia su entorno. Para describirlo se usa la
+matriz densidad $\hat\rho$ y la ecuación maestra de Lindblad~\cite{lindblad}:
+\begin{equation}
+\frac{d\hat\rho}{dt}=-i[\hat H,\hat\rho]+\kappa\,\mathcal D[\hat a]\hat\rho
++\gamma_1\,\mathcal D[\hat\sigma_-]\hat\rho,
+\end{equation}
+\begin{equation}
+\mathcal D[\hat L]\hat\rho=\hat L\hat\rho\hat L^\dagger
+-\tfrac12\left(\hat L^\dagger\hat L\hat\rho+\hat\rho\hat L^\dagger\hat L\right).
+\end{equation}
+El primer término es la evolución de Schrödinger; el término con $\kappa$
+describe la pérdida de fotones de la cavidad, y el término con $\gamma_1$ la
+relajación espontánea del qubit ($|e\rangle\to|g\rangle$). El taller no fija
+valores, así que se eligieron valores ilustrativos: $\kappa/2\pi=2$~MHz y
+$\gamma_1/2\pi=1$~MHz. Los disipadores no cambian al pasar al marco rotante, así
+que se usa el mismo $\hat H$ de la Fase~2.
+
+\textbf{Método.} $\hat\rho$ es una matriz de $42\times42$. Se integra con el mismo
+RK4 ($dt=0.01$~ns) desde $\hat\rho(0)=|e,0\rangle\langle e,0|$ en resonancia,
+durante 150~ns, y se calculan $P_e=\sum_n\rho_{en,en}$ y
+$\langle\hat n\rangle=\sum_n n(\rho_{gn,gn}+\rho_{en,en})$.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig6_lindblad.png}
+\caption{Oscilaciones de Rabi en el vacío con pérdidas ($\kappa/2\pi=2$~MHz,
+$\gamma_1/2\pi=1$~MHz). La línea discontinua es la envolvente
+$e^{-(\kappa+\gamma_1)t/2}$.}
+\label{fig:lindblad}
+\end{figure*}
+
+\textbf{Resultado.} La energía sigue pasando del qubit a la cavidad y de vuelta,
+pero las oscilaciones se amortiguan (Fig.~\ref{fig:lindblad}). Mientras la
+excitación está compartida entre $|e,0\rangle$ y $|g,1\rangle$, cada uno de esos
+estados pierde amplitud a su propia tasa ($\gamma_1/2$ y $\kappa/2$), así que en
+promedio la amplitud decae a $(\kappa+\gamma_1)/4$ y las probabilidades a
+$(\kappa+\gamma_1)/2$. La envolvente $e^{-(\kappa+\gamma_1)t/2}$ sigue bien los
+máximos; esta estimación vale porque $g\gg\kappa,\gamma_1$. A $t=150$~ns,
+$P_e+\langle\hat n\rangle=0.24$, cuando sin pérdidas sería 1: el resto de la
+energía se fue al entorno. La traza de $\hat\rho$ se conserva
+($|\mathrm{Tr}\,\hat\rho-1|\le10^{-14}$), como debe ser: no se pierde
+probabilidad, solo energía.
+
+%======================== V. CONCLUSIONES ========================
+\section{Conclusiones}
+
+\begin{tcolorbox}[colback=fondo,colframe=azul,boxrule=0.6pt,arc=1pt,
+  left=5pt,right=5pt,top=4pt,bottom=4pt,fontupper=\small]
+\begin{itemize}[leftmargin=1em]
+\item Al pasar de $E_J/E_C=1$ a 50, las bandas $E_m(n_g)$ se vuelven casi
+independientes de $n_g$, mientras la anarmonicidad se mantiene finita y cercana a
+$-E_C$ ($\alpha=-1.15\,E_C$ en $E_J/E_C=50$).
+\item Las diferencias finitas centradas convergen como $N^{-2}$. Con $N=200$,
+$\omega_{01}$ y $\alpha$ están convergidos a mejor que el $1\,\%$; la dispersión
+de carga en $E_J/E_C=50$, por ser tan pequeña, requeriría un $N$ mayor.
+\item En resonancia, el qubit y la cavidad intercambian una excitación con
+frecuencia $2g$ (periodo de 10~ns), de acuerdo con la solución analítica.
+\item Con un estado coherente aparecen el colapso (5--10~ns) y el resurgimiento
+(máximo cerca de 48~ns), consecuencia de la naturaleza discreta de los fotones.
+\item En el régimen dispersivo casi no hay intercambio de energía, pero la fase de
+la cavidad gira a $\pm\chi t$ según el estado del qubit, con
+$\chi/2\pi=-2.5$~MHz.
+\item RK4 conserva la norma con errores entre $10^{-14}$ y $10^{-7}$ para
+$dt=0.01$~ns.
+\item Con decoherencia, las oscilaciones de Rabi se amortiguan con la envolvente
+$e^{-(\kappa+\gamma_1)t/2}$.
+\end{itemize}
+\end{tcolorbox}
+
+El código completo está en \texttt{taller\_cqed.py}.
+
+%======================== REFERENCIAS ========================
+\renewcommand{\refname}{Referencias}
+\begin{thebibliography}{9}\footnotesize
+\setlength{\itemsep}{1pt}
+\bibitem{koch} J.~Koch \emph{et al.}, Charge-insensitive qubit design derived
+from the Cooper pair box, \emph{Phys. Rev. A} \textbf{76}, 042319 (2007).
+\bibitem{krantz} P.~Krantz \emph{et al.}, A quantum engineer's guide to
+superconducting qubits, \emph{Appl. Phys. Rev.} \textbf{6}, 021318 (2019).
+\bibitem{blais} A.~Blais, A.~L.~Grimsmo, S.~M.~Girvin y A.~Wallraff, Circuit
+quantum electrodynamics, \emph{Rev. Mod. Phys.} \textbf{93}, 025005 (2021).
+\bibitem{jc} E.~T.~Jaynes y F.~W.~Cummings, Comparison of quantum and
+semiclassical radiation theories with application to the beam maser,
+\emph{Proc. IEEE} \textbf{51}, 89 (1963).
+\bibitem{lindblad} G.~Lindblad, On the generators of quantum dynamical
+semigroups, \emph{Commun. Math. Phys.} \textbf{48}, 119 (1976).
+\end{thebibliography}
+
+\end{document}

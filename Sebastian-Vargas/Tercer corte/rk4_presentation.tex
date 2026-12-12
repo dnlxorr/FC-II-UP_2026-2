@@ -1,0 +1,424 @@
+% Presentation: Fourth-order Runge-Kutta method (RK4)
+% Compile with: pdflatex rk4_presentation.tex
+\documentclass[aspectratio=169,11pt]{beamer}
+
+%Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.17}
+\pgfkeys{/pgf/number format/.cd,use period,1000 sep={}}
+
+%Theme and colors
+\usetheme{Madrid}
+\definecolor{azul}{HTML}{1F3A5F}
+\definecolor{dorado}{HTML}{E0A43A}
+\definecolor{celeste}{HTML}{E6ECF3}
+\definecolor{naranja}{HTML}{C4551F}
+\definecolor{azulrk}{HTML}{2A6FA8}
+\setbeamercolor{structure}{fg=azul}
+\setbeamercolor{palette primary}{bg=azul,fg=white}
+\setbeamercolor{palette secondary}{bg=azul!85!black,fg=white}
+\setbeamercolor{palette tertiary}{bg=azul!70!black,fg=white}
+\setbeamercolor{frametitle}{bg=azul,fg=white}
+\setbeamercolor{title}{bg=azul,fg=white}
+\setbeamercolor{block title}{bg=azul,fg=white}
+\setbeamercolor{block body}{bg=celeste,fg=black}
+\setbeamercolor{item}{fg=azul}
+\setbeamertemplate{navigation symbols}{}
+
+%Code style
+\lstset{language=Python, basicstyle=\ttfamily\footnotesize, keywordstyle=\color{azul}\bfseries,
+  commentstyle=\color{naranja}, showstringspaces=false, columns=fullflexible,
+  backgroundcolor=\color{celeste}, frame=single, rulecolor=\color{azul}}
+
+%Title page data
+\title[Runge-Kutta Method (RK4)]{Fourth-Order Runge-Kutta Method (RK4)}
+\subtitle{Numerical Solution of First-Order Differential Equations}
+\author{Sebastián}
+\institute[University of Pamplona]{Physics Program\\University of Pamplona}
+\date{\today}
+
+\begin{document}
+
+%-----------------------------------------------------------
+\begin{frame}
+  \titlepage
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Outline}
+  \begin{enumerate}
+    \setlength\itemsep{0.6em}
+    \item What problem do we want to solve?
+    \item Euler's method and its limitation
+    \item Idea and formulas of the RK4 method
+    \item A simple example: $y' = y$
+    \item Physical application: a falling skydiver
+    \item Results, error analysis, code and conclusions
+  \end{enumerate}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{1. What problem do we want to solve?}
+  \begin{itemize}
+    \item Many physical laws do not give us a quantity, but \textbf{how it changes}.
+  \end{itemize}
+  \begin{block}{First-order differential equation}
+    \[ y' = f(t, y), \qquad y(t_0) = y_0 \]
+  \end{block}
+  \begin{itemize}
+    \setlength\itemsep{0.4em}
+    \item $f(t,y)$ is the \textbf{slope}: how fast $y$ changes at the point where we are.
+    \item Example: $\dfrac{dv}{dt} = g - \dfrac{k}{m}v^2$ gives us the acceleration, but not $v(t)$.
+    \item \textbf{Goal:} rebuild $y(t)$ step by step, moving forward a time $h$ at each step.
+  \end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{2. Euler's Method}
+  \begin{columns}[c]
+    \begin{column}{0.48\textwidth}
+      \begin{block}{Euler's formula}
+        \[ y_{n+1} = y_n + h\, f(t_n, y_n) \]
+      \end{block}
+      \begin{itemize}
+        \setlength\itemsep{0.4em}
+        \item It only uses the slope at the \textbf{start} of the step.
+        \item It is like ``distance = velocity $\times$ time'' with constant velocity.
+        \item \textbf{Problem:} the slope changes during the step, and the error builds up.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.5\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=7.6cm, height=6.2cm, axis lines=none,
+            xmin=-0.12, xmax=1.25, ymin=0.7, ymax=3.0, clip=false]
+          \draw[gray!50, dashed] (axis cs:0,0.8) -- (axis cs:0,2.9);
+          \draw[gray!50, dashed] (axis cs:1,0.8) -- (axis cs:1,2.9);
+          \addplot[azul, very thick, domain=-0.05:1.08, samples=60] {exp(x)};
+          \addplot[naranja, very thick, domain=-0.05:1.08] {1+x};
+          \draw[naranja, very thick, dashed] (axis cs:1,2) -- (axis cs:1,2.718);
+          \fill[azul] (axis cs:0,1) circle (2.5pt);
+          \fill[naranja] (axis cs:1,2) circle (2.5pt);
+          \fill[azul] (axis cs:1,2.718) circle (2.5pt);
+          \node[below] at (axis cs:0,0.8) {$t_n$};
+          \node[below] at (axis cs:1,0.8) {$t_{n+1}$};
+          \node[above left] at (axis cs:0.68,1.98) {\small true curve};
+          \node[below right] at (axis cs:0.55,1.55) {\small \textcolor{naranja}{Euler}};
+          \node[right] at (axis cs:1,2.36) {\small error};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{3. The Idea Behind Runge-Kutta}
+  Before moving forward, we measure the slope at \textbf{several points} of the step and move with an \textbf{average}.
+  \vspace{0.6em}
+  \begin{enumerate}
+    \setlength\itemsep{0.4em}
+    \item $k_1$: slope at the start of the step.
+    \item $k_2$: using $k_1$, we guess where we would be at the midpoint, and measure there.
+    \item $k_3$: we repeat the midpoint, now using $k_2$, which is better.
+    \item $k_4$: using $k_3$, we guess the end of the step, and measure there.
+    \item We average all four, giving \textbf{double weight} to the middle ones.
+  \end{enumerate}
+  \vspace{0.6em}
+  {\small\itshape Analogy: walking down a mountain in the fog. Before walking, we ``feel out'' the ground at several points.}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{4. RK4 Formulas}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \begin{block}{Fourth-order Runge-Kutta method}
+        \begin{align*}
+          k_1 &= f(t_n,\, y_n)\\
+          k_2 &= f\big(t_n + \tfrac{h}{2},\, y_n + \tfrac{h}{2}k_1\big)\\
+          k_3 &= f\big(t_n + \tfrac{h}{2},\, y_n + \tfrac{h}{2}k_2\big)\\
+          k_4 &= f(t_n + h,\, y_n + h\,k_3)
+        \end{align*}
+        \[ \boxed{\,y_{n+1} = y_n + \frac{h}{6}\left(k_1 + 2k_2 + 2k_3 + k_4\right)} \]
+      \end{block}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}
+        \setlength\itemsep{0.6em}
+        \item It is Euler, but with an \textbf{average slope}.
+        \item Weights 1--2--2--1: the midpoint counts twice, as in Simpson's rule.
+        \item We divide by 6 because $1+2+2+1 = 6$.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{5. A Simple Example: $y' = y$, \ $y(0) = 1$, \ $h = 1$}
+  \begin{columns}[c]
+    \begin{column}{0.52\textwidth}
+      \small
+      \begin{tabular}{lll}
+        \toprule
+        Slope & Trial point & Value\\
+        \midrule
+        $k_1$ & $y = 1$ & $1$\\
+        $k_2$ & $y = 1 + 0.5\cdot 1 = 1.5$ & $1.5$\\
+        $k_3$ & $y = 1 + 0.5\cdot 1.5 = 1.75$ & $1.75$\\
+        $k_4$ & $y = 1 + 1\cdot 1.75 = 2.75$ & $2.75$\\
+        \bottomrule
+      \end{tabular}
+      \vspace{0.8em}
+      \begin{block}{Result at $t = 1$}
+        RK4: $y \approx 1 + \dfrac{1 + 3 + 3.5 + 2.75}{6} = \mathbf{2.7083}$\\[0.3em]
+        Exact: $e = 2.7183$ \quad Euler: $2$
+      \end{block}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=7.2cm, height=6.2cm, axis lines=none,
+            xmin=-0.12, xmax=1.25, ymin=0.6, ymax=3.15, clip=false]
+          \foreach \x in {0,0.5,1} {
+            \edef\temp{\noexpand\draw[gray!50, dashed] (axis cs:\x,0.8) -- (axis cs:\x,3.05);}
+            \temp
+          }
+          \addplot[azul!40, very thick, domain=-0.05:1.13, samples=60] {exp(x)};
+          \draw[gray, dashed] (axis cs:0,1) -- (axis cs:0.5,1.5);
+          \draw[gray, dashed] (axis cs:0,1) -- (axis cs:0.5,1.75);
+          \draw[gray, dashed] (axis cs:0,1) -- (axis cs:1,2.75);
+          \draw[azulrk, line width=2pt] (axis cs:-0.12,0.88) -- (axis cs:0.12,1.12);
+          \draw[azulrk, line width=2pt] (axis cs:0.38,1.32) -- (axis cs:0.62,1.68);
+          \draw[azulrk, line width=2pt] (axis cs:0.38,1.54) -- (axis cs:0.62,1.96);
+          \draw[azulrk, line width=2pt] (axis cs:0.93,2.5575) -- (axis cs:1.07,2.9425);
+          \fill[azulrk] (axis cs:0,1) circle (2.3pt);
+          \fill[azulrk] (axis cs:0.5,1.5) circle (2.3pt);
+          \fill[azulrk] (axis cs:0.5,1.75) circle (2.3pt);
+          \fill[azulrk] (axis cs:1,2.75) circle (2.3pt);
+          \fill[naranja] (axis cs:1,2.7083) circle (3pt);
+          \node[below right] at (axis cs:0,1) {$k_1$};
+          \node[below right] at (axis cs:0.5,1.5) {$k_2$};
+          \node[above left] at (axis cs:0.5,1.75) {$k_3$};
+          \node[left] at (axis cs:0.95,2.85) {$k_4$};
+          \node[right] at (axis cs:1.05,2.65) {\textcolor{naranja}{RK4}};
+          \node[below] at (axis cs:0,0.8) {$0$};
+          \node[below] at (axis cs:0.5,0.8) {$0.5$};
+          \node[below] at (axis cs:1,0.8) {$1$};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{6. Application: A Falling Skydiver}
+  \begin{columns}[c]
+    \begin{column}{0.28\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.9]
+        \draw[azulrk, line width=3pt, -latex] (0,0.85) -- (0,2.6) node[right] {\small drag $kv^2$};
+        \draw[naranja, line width=3pt, -latex] (0,-0.85) -- (0,-2.6) node[right] {\small weight $mg$};
+        \fill[azul] (0,0) circle (0.8);
+        \draw[gray, thick, -latex] (-1.5,0.8) -- (-1.5,-0.8) node[below] {$+$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.7\textwidth}
+      \begin{block}{Newton's second law}
+        \[ m\frac{dv}{dt} = mg - kv^2 \quad\Longrightarrow\quad \frac{dv}{dt} = 9.81 - 0.003125\,v^2 \]
+      \end{block}
+      \begin{itemize}
+        \setlength\itemsep{0.3em}
+        \item Data: $m = 80$ kg, $k \approx 0.25$ kg/m, $v(0) = 0$. Positive axis pointing down.
+        \item The faster the fall, the stronger the air resistance.
+        \item Terminal velocity: $v_t = \sqrt{mg/k} \approx 56$ m/s $\approx 200$ km/h.
+        \item It has an exact solution, $v(t) = v_t \tanh(g t / v_t)$, which we use to check RK4.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{7. First Step by Hand \ ($h = 1$ s, $v_0 = 0$)}
+  \centering
+  \small
+  \begin{tabular}{llll}
+    \toprule
+    Slope & Trial velocity & Calculation & Value (m/s$^2$)\\
+    \midrule
+    $k_1$ & $v = 0$ & $9.81 - 0.003125\cdot 0^2$ & $9.8100$\\
+    $k_2$ & $v = 0 + 0.5\cdot 9.8100 = 4.905$ & $9.81 - 0.003125\cdot 4.905^2$ & $9.7348$\\
+    $k_3$ & $v = 0 + 0.5\cdot 9.7348 = 4.867$ & $9.81 - 0.003125\cdot 4.867^2$ & $9.7360$\\
+    $k_4$ & $v = 0 + 1\cdot 9.7360 = 9.736$ & $9.81 - 0.003125\cdot 9.736^2$ & $9.5138$\\
+    \bottomrule
+  \end{tabular}
+  \vspace{1em}
+  \begin{block}{Result}
+    \[ v(1\ \mathrm{s}) \approx \frac{9.8100 + 2(9.7348) + 2(9.7360) + 9.5138}{6} = \mathbf{9.7109\ m/s} \]
+    \centering Exact: $9.7110$ m/s \qquad Euler: $9.81$ m/s
+  \end{block}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{8. Results: Skydiver Velocity ($h = 2$ s)}
+  \begin{columns}[c]
+    \begin{column}{0.68\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=10.5cm, height=6.6cm, xmin=0, xmax=16.5, ymin=0, ymax=62,
+            xlabel={$t$ (s)}, ylabel={$v$ (m/s)}, xtick={0,4,8,12,16}, ytick={0,20,40,60},
+            grid=major, grid style={gray!20}, legend pos=south east, legend cell align=left]
+          \addplot[azul, thick, domain=0:16.5, samples=120] {56.0286*tanh(9.81*x/56.0286)};
+          \addlegendentry{Exact solution}
+          \addplot[only marks, mark=*, mark size=2.6pt, naranja] coordinates
+            {(0,0) (2,19.62) (4,36.834) (6,47.974) (8,53.21) (10,55.134) (12,55.756) (14,55.946) (16,56.004)};
+          \addlegendentry{Euler}
+          \addplot[only marks, mark=diamond*, mark size=3.2pt, azulrk] coordinates
+            {(0,0) (2,18.853) (4,33.866) (6,43.800) (8,49.596) (10,52.734) (12,54.365) (14,55.195) (16,55.612)};
+          \addlegendentry{RK4}
+          \addplot[gray, dashed, domain=0:16.5] {56.0286};
+          \node[below right] at (axis cs:0.2,55.5) {\small $v_t \approx 56$ m/s};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.3\textwidth}
+      \begin{block}{At $t = 6$ s}
+        Exact: $43.82$ m/s\\
+        RK4: $43.80$ m/s\\
+        Euler: $47.97$ m/s
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{9. How Accurate Is It?}
+  Velocity error at 10 s (exact: $52.7496$ m/s)
+  \vspace{0.6em}
+  \begin{center}
+    \begin{tabular}{ccc}
+      \toprule
+      Step $h$ (s) & Euler error (m/s) & RK4 error (m/s)\\
+      \midrule
+      $2$ & $2.38$ & $0.016$\\
+      $1$ & $1.21$ & $0.00078$\\
+      $0.5$ & $0.61$ & $0.000044$\\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \setlength\itemsep{0.4em}
+    \item When the step is halved, Euler's error is divided by \textbf{2} and RK4's error by about \textbf{16}.
+    \item RK4 does 4 calculations per step instead of 1, but the accuracy more than makes up for it.
+  \end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{10. Error Analysis}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \small
+      \begin{itemize}
+        \setlength\itemsep{0.3em}
+        \item \textbf{Truncation error:} the average slope is not exactly the true one.
+        \item In a single step (local error) it is proportional to $h^5$.
+        \item Adding up the $\sim 1/h$ steps (global error), it becomes proportional to $h^4$.
+        \item \textbf{Round-off error:} the computer keeps about 16 digits; with a very small $h$, many operations pile up.
+      \end{itemize}
+      \begin{block}{In short}
+        \[ \text{global error} \approx C\, h^4 \]
+        If $h \to h/2$, the error is divided by $2^4 = 16$.
+      \end{block}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{loglogaxis}[width=7.4cm, height=6.4cm, xmin=0.18, xmax=2.8, ymin=1e-6, ymax=100,
+            xlabel={step $h$ (s)}, ylabel={error in $v(10\ \mathrm{s})$ (m/s)},
+            xtick={0.25,0.5,1,2}, xticklabels={$0.25$,$0.5$,$1$,$2$},
+            grid=major, grid style={gray!20}, title={\small Log-log scale}]
+          \addplot[naranja, thick, mark=*] coordinates {(2,2.3847) (1,1.2116) (0.5,0.60664) (0.25,0.30324)};
+          \addplot[azulrk, thick, mark=diamond*, mark size=3pt] coordinates {(2,1.5645e-2) (1,7.7848e-4) (0.5,4.3509e-5) (0.25,2.5727e-6)};
+          \node at (axis cs:0.75,15) {\small \textcolor{naranja}{Euler: slope 1}};
+          \node at (axis cs:1.1,4e-6) {\small \textcolor{azulrk}{RK4: slope 4}};
+        \end{loglogaxis}
+      \end{tikzpicture}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}[fragile]{11. Python Implementation}
+  \begin{columns}[c]
+    \begin{column}{0.58\textwidth}
+\begin{lstlisting}
+#Parameters
+g, m, k = 9.81, 80.0, 0.25
+def f(t, v):
+    return g - (k/m)*v**2
+#Runge-Kutta 4 method
+def rk4(f, t0, v0, h, n):
+    t, v = t0, v0
+    for i in range(n):
+        k1 = f(t, v)
+        k2 = f(t + h/2, v + h/2*k1)
+        k3 = f(t + h/2, v + h/2*k2)
+        k4 = f(t + h, v + h*k3)
+        v = v + h/6*(k1 + 2*k2 + 2*k3 + k4)
+        t = t + h
+    return v
+print(rk4(f, 0, 0, 1.0, 10))   #52.7488
+\end{lstlisting}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{itemize}
+        \setlength\itemsep{0.5em}
+        \item Each pass of the loop is one step: 4 slopes and one average.
+        \item With $h = 1$ s and 10 steps: $v(10\ \mathrm{s}) = 52.7488$ m/s.
+        \item Exact value: $52.7496$ m/s.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Conclusions}
+  \begin{itemize}
+    \setlength\itemsep{0.7em}
+    \item Numerical methods let us solve differential equations that cannot be solved by hand.
+    \item Euler uses a single slope and goes wrong because the slope changes during the step.
+    \item RK4 measures four slopes and averages them with weights 1--2--2--1: it is far more accurate.
+    \item For the skydiver, with 1 s steps, RK4 nearly matches the exact solution.
+    \item Halving the step reduces RK4's error by about 16 times.
+  \end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{References}
+  \begin{itemize}
+    \setlength\itemsep{0.8em}
+    \item Chapra, S. and Canale, R. \emph{Numerical Methods for Engineers}. McGraw-Hill. Chapter 25: Runge-Kutta methods.
+    \item Burden, R. and Faires, J. D. \emph{Numerical Analysis}. Cengage Learning. Chapter 5.
+    \item Kutta, W. (1901). Beitrag zur näherungsweisen Integration totaler Differentialgleichungen. \emph{Zeitschrift für Mathematik und Physik}, 46, 435--453.
+  \end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------
+{
+\setbeamercolor{background canvas}{bg=azul}
+\begin{frame}[plain]
+  \centering
+  \vfill
+  {\color{white}\fontsize{40}{48}\selectfont\bfseries Thank you!}\\[1.2em]
+  {\color{dorado}\Large Questions?}
+  \vfill
+\end{frame}
+}
+
+\end{document}

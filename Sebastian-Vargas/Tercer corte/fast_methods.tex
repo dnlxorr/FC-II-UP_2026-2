@@ -1,0 +1,450 @@
+% Presentation: Fast methods for boundary value problems
+% Computational Physics II - Universidad de Pamplona
+% Compile with: pdflatex fast_methods.tex  (twice, for the outline)
+% The figure potential.png must be in the same folder.
+\documentclass[aspectratio=169,10pt]{beamer}
+
+%Packages
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\pgfkeys{/pgf/number format/.cd,1000 sep={}}
+
+%Theme
+\usetheme{Madrid}
+\setbeamertemplate{navigation symbols}{}
+\definecolor{naranja}{HTML}{C9620A}
+
+%Code style
+\lstset{language=Python, basicstyle=\ttfamily\scriptsize, keywordstyle=\color{blue!70!black},
+  commentstyle=\color{gray}, stringstyle=\color{red!75!black}, showstringspaces=false,
+  columns=fullflexible, keepspaces=true, backgroundcolor=\color{gray!8}, frame=single,
+  rulecolor=\color{gray!40}, morekeywords={int,bool,abs,range,sum,round,print,continue}}
+
+%Title page
+\title[Fast methods for BVPs]{Fast methods for boundary value problems}
+\subtitle{Computational Physics II}
+\author[S. Vargas]{Sebastián Vargas}
+\institute[UniPamplona]{Physics Program\\Universidad de Pamplona}
+\date{December 2026}
+
+\begin{document}
+
+%-----------------------------------------------------------
+\begin{frame}
+  \titlepage
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Outline}
+  \tableofcontents
+\end{frame}
+
+%===========================================================
+\section{Boundary value problems}
+
+\begin{frame}{What is a boundary value problem?}
+  We know the function on the boundary of a region and want to find it inside.
+
+  \medskip
+  The most common case is Laplace's equation:
+  \[
+    \nabla^2\phi = \frac{\partial^2\phi}{\partial x^2} + \frac{\partial^2\phi}{\partial y^2} = 0
+  \]
+  \begin{itemize}
+    \item $\phi$ can be the electric potential in a charge-free region, or the temperature of a plate in steady state.
+    \item The value of $\phi$ on the boundary is given (Dirichlet condition).
+    \item Unlike an initial value problem, we do not step forward in time: all the values have to be found at once.
+  \end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Discretization}
+  We take a square grid with spacing $h$ and expand in a Taylor series:
+  \begin{align*}
+    \phi(x+h) &= \phi(x) + h\,\phi'(x) + \tfrac{h^2}{2}\phi''(x) + \tfrac{h^3}{6}\phi'''(x) + \dots\\
+    \phi(x-h) &= \phi(x) - h\,\phi'(x) + \tfrac{h^2}{2}\phi''(x) - \tfrac{h^3}{6}\phi'''(x) + \dots
+  \end{align*}
+  Adding them, the odd terms cancel and we solve for the second derivative:
+  \[
+    \frac{\partial^2\phi}{\partial x^2} \approx \frac{\phi(x+h) - 2\phi(x) + \phi(x-h)}{h^2}
+  \]
+  The error of this approximation is of order $h^2$. The same is done in the $y$ direction.
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Laplace's equation on the grid}
+  \begin{columns}[c]
+    \begin{column}{0.36\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=1.25]
+        \draw[gray!40] (-1.5,-1) -- (1.5,-1);
+        \draw[gray!40] (-1.5,0) -- (1.5,0);
+        \draw[gray!40] (-1.5,1) -- (1.5,1);
+        \draw[gray!40] (-1,-1.5) -- (-1,1.5);
+        \draw[gray!40] (0,-1.5) -- (0,1.5);
+        \draw[gray!40] (1,-1.5) -- (1,1.5);
+        \fill[naranja] (0,0) circle (3pt);
+        \fill[blue!60!black] (0,1) circle (2.5pt);
+        \fill[blue!60!black] (0,-1) circle (2.5pt);
+        \fill[blue!60!black] (1,0) circle (2.5pt);
+        \fill[blue!60!black] (-1,0) circle (2.5pt);
+        \node[font=\scriptsize, below right] at (0,0) {$(i,j)$};
+        \node[font=\scriptsize, above] at (0,1.05) {$(i{+}1,j)$};
+        \node[font=\scriptsize, below] at (0,-1.05) {$(i{-}1,j)$};
+        \node[font=\scriptsize, right] at (1.03,0) {$(i,j{+}1)$};
+        \node[font=\scriptsize, left] at (-1.03,0) {$(i,j{-}1)$};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.6\textwidth}
+      Substituting into $\nabla^2\phi = 0$, the factor $h^2$ cancels:
+      \[
+        \phi_{i,j} = \frac{1}{4}\left(\phi_{i+1,j} + \phi_{i-1,j} + \phi_{i,j+1} + \phi_{i,j-1}\right)
+      \]
+      In other words, \alert{the potential at each point is the average of its four neighbours}.
+
+      \medskip
+      There is one such equation for every interior point. On a $100\times100$ grid that is almost $10^4$ coupled equations.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%===========================================================
+\section{The relaxation method (Jacobi)}
+
+\begin{frame}{The relaxation method (Jacobi)}
+  Instead of solving the system directly, we iterate:
+  \[
+    \phi^{(k+1)}_{i,j} = \frac{1}{4}\left(\phi^{(k)}_{i+1,j} + \phi^{(k)}_{i-1,j} + \phi^{(k)}_{i,j+1} + \phi^{(k)}_{i,j-1}\right)
+  \]
+  \begin{enumerate}
+    \item Start from any value in the interior (for example, $\phi = 0$).
+    \item Apply the formula at every point, using only values from iteration $k$.
+    \item Repeat until the largest change between iterations is below a tolerance.
+  \end{enumerate}
+  Two arrays are needed: one for the old values and one for the new ones.
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Why does Jacobi converge so slowly?}
+  The error shrinks by a factor $\rho$ at each iteration. For a box of $M\times M$ intervals:
+  \[
+    \rho_J = \cos\frac{\pi}{M} \approx 1 - \frac{\pi^2}{2M^2}
+  \]
+  To reduce the error by a factor $\varepsilon$ we need approximately
+  \[
+    n \approx \frac{\ln(1/\varepsilon)}{-\ln\rho_J} \approx \frac{2M^2}{\pi^2}\ln\frac{1}{\varepsilon}
+  \]
+  iterations. With $M = 100$ and $\varepsilon = 10^{-6}$, that is about \textbf{28\,000}.
+  \begin{block}{Interpretation}
+    Each point learns what happens at the boundary through its neighbours, one cell per iteration. It is like waiting for heat to diffuse across a plate.
+  \end{block}
+\end{frame}
+
+%===========================================================
+\section{Fast methods}
+
+\begin{frame}{The Gauss-Seidel method}
+  If we sweep the grid in order, by the time we reach $(i,j)$ we already have the new values at $(i-1,j)$ and $(i,j-1)$. Gauss-Seidel uses them right away:
+  \[
+    \phi^{(k+1)}_{i,j} = \frac{1}{4}\left(\phi^{(k+1)}_{i-1,j} + \phi^{(k+1)}_{i,j-1} + \phi^{(k)}_{i+1,j} + \phi^{(k)}_{i,j+1}\right)
+  \]
+  \begin{itemize}
+    \item For this problem $\rho_{GS} = \rho_J^2$, so half as many iterations are needed (about 14\,000 in the previous case).
+    \item In the code a single array, overwritten as we go, is enough.
+    \item But the number of iterations still grows as $M^2$.
+  \end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Successive over-relaxation (SOR)}
+  The Gauss-Seidel correction points in the right direction but falls short. The idea is to overshoot a little:
+  \[
+    \phi_{i,j} \leftarrow \phi_{i,j} + \omega\left(\bar\phi_{i,j} - \phi_{i,j}\right)
+  \]
+  where $\bar\phi_{i,j}$ is the Gauss-Seidel average and $\omega$ is the over-relaxation factor.
+  \begin{itemize}
+    \item $\omega = 1$: we recover Gauss-Seidel.
+    \item $1 < \omega < 2$: much faster convergence.
+    \item $\omega \ge 2$: the method diverges.
+  \end{itemize}
+  \begin{alertblock}{Careful}
+    Over-relaxation is applied on top of Gauss-Seidel. Combined with Jacobi it is unstable.
+  \end{alertblock}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Optimal value of $\omega$}
+  For a square box one can show (Young, 1950) that the best value is
+  \[
+    \omega_{\text{opt}} = \frac{2}{1 + \sin(\pi/M)}
+  \]
+  and with it the error reduction factor becomes
+  \[
+    \rho_{SOR} = \omega_{\text{opt}} - 1 \approx 1 - \frac{2\pi}{M}
+    \qquad\Longrightarrow\qquad
+    n \approx \frac{M}{2\pi}\ln\frac{1}{\varepsilon}
+  \]
+  \begin{itemize}
+    \item With $M = 100$: $\omega_{\text{opt}} \approx 1.94$ and about 220 iterations.
+    \item The number of iterations now grows as $M$, not $M^2$.
+    \item If there are objects inside the region, the optimum shifts and it is best found by trying values.
+  \end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Comparison}
+  \begin{center}
+    \begin{tabular}{lccc}
+      \toprule
+      Method & $\rho$ & Iterations ($M = 100$, $\varepsilon = 10^{-6}$) & If $M$ is doubled \\
+      \midrule
+      Jacobi & $\cos(\pi/M)$ & $\approx 28\,000$ & $\times 4$ \\
+      Gauss-Seidel & $\cos^2(\pi/M)$ & $\approx 14\,000$ & $\times 4$ \\
+      SOR ($\omega_{\text{opt}}$) & $\omega_{\text{opt}} - 1$ & $\approx 220$ & $\times 2$ \\
+      \bottomrule
+    \end{tabular}
+
+    \bigskip
+    {\small Theoretical estimates for a square box with nothing inside.}
+  \end{center}
+\end{frame}
+
+%===========================================================
+\section{Example: a capacitor inside a box}
+
+\begin{frame}{Setting up the problem}
+  \begin{columns}[c]
+    \begin{column}{0.38\textwidth}
+      \centering
+      \begin{tikzpicture}[scale=0.5]
+        \draw[very thick] (0,0) rectangle (10,10);
+        \draw[line width=1.6pt, red!70!black] (2,7) -- (8,7);
+        \draw[line width=1.6pt, blue!70!black] (2,3) -- (8,3);
+        \node[red!70!black, font=\small] at (5,6.2) {$+1$ V};
+        \node[blue!70!black, font=\small] at (5,3.8) {$-1$ V};
+        \draw[<->] (2,8.2) -- (8,8.2) node[midway, above, font=\scriptsize] {6 cm};
+        \draw[<->] (9,3) -- (9,7) node[midway, above, rotate=90, font=\scriptsize] {4 cm};
+        \node[font=\scriptsize, anchor=south west] at (0.1,0.2) {$\phi = 0$};
+        \draw[<->] (0,-1.2) -- (10,-1.2) node[midway, below, font=\scriptsize] {10 cm};
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.58\textwidth}
+      A square metal box connected to ground, with two parallel plates inside. We assume everything is very long in $z$, so the problem is two-dimensional.
+      \begin{itemize}
+        \item Inside: $\nabla^2\phi = 0$.
+        \item Walls of the box: $\phi = 0$.
+        \item Upper plate: $\phi = +1$ V; lower plate: $\phi = -1$ V.
+      \end{itemize}
+      We want $\phi(x,y)$ and the capacitance per unit length.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Numerical model}
+  \begin{itemize}
+    \item A $101\times101$ grid ($M = 100$), with $h = 1$ mm.
+    \item Points on the boundary and on the plates have known values. We mark them as \textit{fixed} and the algorithm never changes them. This is how the boundary conditions enter, including the ones inside the box.
+    \item All other points are updated with SOR.
+    \item We stop when the largest change in one iteration is below $10^{-6}$ V.
+    \item We use $\omega = 1.88$, the value that needed the fewest iterations when we tried several (shown later).
+  \end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}[fragile]{Code: parameters and boundary conditions}
+\begin{lstlisting}
+import numpy as np
+
+eps0 = 8.854e-12   #vacuum permittivity (F/m)
+L = 0.10           #side of the box (m)
+V = 1.0            #plates at +V and -V
+M = 100            #intervals per side
+h = L/M            #spacing (m)
+w = 1.88           #omega (w=1 is Gauss-Seidel)
+tol = 1e-6         #maximum allowed change (V)
+
+#Initial potential and fixed points
+phi = np.zeros([M+1, M+1])
+fixed = np.zeros([M+1, M+1], bool)
+fixed[0, :] = fixed[M, :] = fixed[:, 0] = fixed[:, M] = True   #grounded box
+i1, i2 = int(0.3*M), int(0.7*M)   #plates at y=3 cm and y=7 cm
+j1, j2 = int(0.2*M), int(0.8*M)   #plates from x=2 cm to x=8 cm
+phi[i2, j1:j2+1] = +V
+phi[i1, j1:j2+1] = -V
+fixed[i2, j1:j2+1] = True
+fixed[i1, j1:j2+1] = True
+\end{lstlisting}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}[fragile]{Code: SOR iteration}
+\begin{lstlisting}
+#SOR iteration (sweep in order, reuses new values)
+delta = 1.0
+n = 0
+while delta > tol:
+    delta = 0.0
+    for i in range(1, M):
+        for j in range(1, M):
+            if fixed[i, j]:
+                continue
+            avg = 0.25*(phi[i+1, j] + phi[i-1, j] + phi[i, j+1] + phi[i, j-1])
+            change = w*(avg - phi[i, j])
+            phi[i, j] += change
+            if abs(change) > delta:
+                delta = abs(change)
+    n += 1
+\end{lstlisting}
+  {\small Since the same array \texttt{phi} is overwritten, neighbours already visited hold their new values (Gauss-Seidel). The over-relaxation is the factor \texttt{w} in the \texttt{change} line.}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}[fragile]{Code: capacitance}
+  The field energy per unit length is $W' = \frac{\varepsilon_0}{2}\int|\nabla\phi|^2\,dA$. On the grid, $|\nabla\phi| \approx \Delta\phi/h$ and $dA = h^2$, so $h$ cancels:
+  \[
+    W' = \frac{\varepsilon_0}{2}\sum(\Delta\phi)^2, \qquad
+    C' = \frac{2W'}{(\Delta V)^2}, \qquad \Delta V = 2\text{ V}
+  \]
+\begin{lstlisting}
+#Capacitance per unit length (energy method)
+W = 0.5*eps0*(np.sum(np.diff(phi, axis=0)**2) + np.sum(np.diff(phi, axis=1)**2))
+C = 2*W/(2*V)**2
+print("C' =", round(C*1e12, 2), "pF/m")
+\end{lstlisting}
+\end{frame}
+
+%===========================================================
+\section{Results}
+
+\begin{frame}{Potential inside the box}
+  \begin{columns}[c]
+    \begin{column}{0.5\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{potential.png}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{itemize}
+        \item The colour shows the potential: red near the $+1$ V plate and blue near the $-1$ V plate.
+        \item The black lines are equipotentials every 0.2 V. The electric field is perpendicular to them.
+        \item By symmetry, $\phi = 0$ halfway between the plates.
+        \item $\phi = 0$ holds on the walls.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Number of iterations}
+  Same problem and same tolerance ($10^{-6}$ V):
+  \begin{center}
+    \begin{tabular}{lc}
+      \toprule
+      Method & Iterations \\
+      \midrule
+      Jacobi & 2614 \\
+      Gauss-Seidel ($\omega = 1$) & 1432 \\
+      SOR ($\omega = 1.88$) & 167 \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  \begin{itemize}
+    \item Gauss-Seidel needs almost half as many iterations as Jacobi, as the theory predicts.
+    \item SOR needs about 15 times fewer iterations than Jacobi.
+    \item The numbers are lower than the theoretical ones because the plates fix the potential inside the box, and because the stopping criterion measures the change between iterations, not the true error.
+  \end{itemize}
+
+  \medskip
+  {\scriptsize Jacobi was run with a vectorized (NumPy) version of the same problem; Gauss-Seidel and SOR with the code shown.}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Effect of $\omega$}
+  \begin{columns}[c]
+    \begin{column}{0.55\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \begin{axis}[width=\textwidth, height=6.3cm,
+            xlabel={$\omega$}, ylabel={Iterations},
+            xmin=0.97, xmax=2.0, ymin=0, ymax=1500,
+            xtick={1,1.2,1.4,1.6,1.8,2}, ytick={0,500,1000,1500},
+            grid=major, grid style={gray!20},
+            tick label style={font=\footnotesize}, label style={font=\footnotesize}]
+          \addplot[naranja, thick, mark=*, mark size=1.3pt] coordinates {
+            (1.00,1432) (1.80,293) (1.82,265) (1.84,235) (1.86,204) (1.88,167)
+            (1.90,201) (1.92,208) (1.94,254) (1.96,391) (1.98,676)};
+          \draw[dashed, gray] (axis cs:1.939,0) -- (axis cs:1.939,1500);
+          \node[gray, font=\scriptsize, anchor=north east] at (axis cs:1.93,1440) {$\omega_{\text{opt}}$ empty box};
+        \end{axis}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}
+        \item With $\omega = 1$ (Gauss-Seidel), 1432 iterations are needed.
+        \item The minimum is at $\omega \approx 1.88$, with 167.
+        \item The empty-box formula gives 1.94; the plates shift the optimum.
+        \item Close to $\omega = 2$ the method becomes slow again.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+
+  \medskip
+  {\scriptsize Sweep of $\omega$ with the code shown (in-order sweep, tolerance $10^{-6}$ V). No intermediate points were computed between 1.00 and 1.80.}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{Capacitance}
+  \begin{center}
+    \begin{tabular}{lc}
+      \toprule
+       & $C'$ (pF/m) \\
+      \midrule
+      Simulation & 31.3 \\
+      Ideal parallel plates, $\varepsilon_0\,\ell/d$ & 13.3 \\
+      \bottomrule
+    \end{tabular}
+  \end{center}
+  The difference is not a numerical error. The ideal model assumes infinite, isolated plates with a uniform field between them. In our case:
+  \begin{itemize}
+    \item each plate is only 3 cm from the grounded box, so it also holds charge relative to the box;
+    \item the plates have edges, where the field is no longer uniform.
+  \end{itemize}
+  The simulation includes these effects; the ideal formula does not.
+\end{frame}
+
+%===========================================================
+\section{Conclusions}
+
+\begin{frame}{Conclusions}
+  \begin{itemize}
+    \item Once Laplace's equation is discretized, the value at each point is the average of its neighbours.
+    \item The Jacobi method converges, but it needs on the order of $M^2$ iterations.
+    \item Gauss-Seidel uses the values already updated and cuts the number of iterations in half.
+    \item Over-relaxation, with $1 < \omega < 2$, changes the scaling to order $M$. It is a one-line change in the code.
+    \item In the capacitor example we went from 2614 iterations (Jacobi) to 167 (SOR).
+  \end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}{References}
+  \begin{itemize}
+    \item M. Newman, \textit{Computational Physics}. CreateSpace, 2013. Ch.~9: partial differential equations.
+    \item S. C. Chapra and R. P. Canale, \textit{Numerical Methods for Engineers}. McGraw-Hill. Chapter on elliptic equations (Liebmann's method).
+    \item D. M. Young, \textit{Iterative Solution of Large Linear Systems}. Academic Press, 1971.
+  \end{itemize}
+\end{frame}
+
+%-----------------------------------------------------------
+\begin{frame}
+  \centering
+  {\Large Thank you. Questions?}
+\end{frame}
+
+\end{document}

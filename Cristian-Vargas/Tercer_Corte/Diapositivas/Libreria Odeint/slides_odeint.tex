@@ -1,0 +1,711 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+
+% ------------------------------------------------------------
+% Institutional colors (adjust if the official palette differs)
+% ------------------------------------------------------------
+\definecolor{unipgreen}{RGB}{11,107,58}
+\definecolor{unipgreenlight}{RGB}{226,240,232}
+\definecolor{unipgold}{RGB}{201,147,10}
+\definecolor{unipgoldlight}{RGB}{252,243,214}
+\definecolor{unipgray}{RGB}{70,70,70}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamercolor{normal text}{fg=unipgray}
+\setbeamercolor{structure}{fg=unipgreen}
+\setbeamercolor{frametitle}{bg=unipgreen,fg=white}
+\setbeamercolor{title}{fg=unipgreen}
+\setbeamercolor{item}{fg=unipgold}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[circle]
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+
+% Frame title: green bar with a gold line
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.2ex,dp=1.4ex,leftskip=1.2em]{frametitle}
+    \usebeamerfont{frametitle}\insertframetitle
+  \end{beamercolorbox}%
+  {\color{unipgold}\rule{\paperwidth}{1.8pt}}%
+}
+
+% Institutional footer
+\setbeamertemplate{footline}{%
+  \leavevmode
+  \hbox{%
+    \begin{beamercolorbox}[wd=.82\paperwidth,ht=2.6ex,dp=1ex,leftskip=1.2em]{footline}
+      \color{white}\scriptsize Universidad de Pamplona \;|\; Facultad de Ciencias Básicas \;|\; Física Computacional
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.18\paperwidth,ht=2.6ex,dp=1ex,rightskip=1.2em,right]{footline}
+      \color{white}\scriptsize\insertframenumber\,/\,\inserttotalframenumber
+    \end{beamercolorbox}%
+  }%
+}
+\setbeamercolor{footline}{bg=unipgreen}
+
+% ------------------------------------------------------------
+% tcolorbox boxes
+% ------------------------------------------------------------
+\newtcolorbox{greenbox}[1][]{enhanced,colback=unipgreenlight,colframe=unipgreen,
+  coltitle=white,fonttitle=\bfseries\small,boxrule=0.6pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,#1}
+\newtcolorbox{goldbox}[1][]{enhanced,colback=unipgoldlight,colframe=unipgold,
+  coltitle=white,fonttitle=\bfseries\small,boxrule=0.6pt,arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,#1}
+
+% ------------------------------------------------------------
+% Code listings
+% ------------------------------------------------------------
+\lstset{
+  language=Python,basicstyle=\ttfamily\scriptsize,keywordstyle=\color{unipgreen}\bfseries,
+  commentstyle=\color{gray}\itshape,stringstyle=\color{unipgold},
+  showstringspaces=false,frame=single,rulecolor=\color{unipgreen},
+  backgroundcolor=\color{unipgreenlight!40},columns=fullflexible
+}
+
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\vterm}{v_{\mathrm{term}}}
+
+\title{Solving First-Order ODEs\\with SciPy's \texttt{odeint}}
+\author{Cristian Vargas}
+\institute{Universidad de Pamplona\\Facultad De Ciencias Básicas}
+\date{November 22, 2026}
+
+\begin{document}
+
+% =========================================================
+\begin{frame}[plain]
+  \vfill
+  \begin{center}
+    {\color{unipgreen}\rule{\textwidth}{2pt}}\\[1.2em]
+    {\huge\bfseries\color{unipgreen} Solving First-Order ODEs\\ with Python's \texttt{odeint}}\\[0.8em]
+    {\large Multistep methods, adaptive steps, stiffness and error control\\
+    Example: a skydiver with quadratic air drag}\\[1.2em]
+    {\color{unipgold}\rule{\textwidth}{2pt}}\\[1.2em]
+    {\large Cristian Vargas}\\
+    Universidad de Pamplona \;--\; Facultad de Ciencias Básicas\\
+    Física Computacional
+  \end{center}
+  \vfill
+\end{frame}
+
+% =========================================================
+\begin{frame}{Outline}
+  \begin{enumerate}
+    \setlength\itemsep{0.55em}
+    \item Why use a library instead of our own Euler / RK4?
+    \item What \texttt{odeint} is and how to call it
+    \item What happens inside: multistep methods (Adams, BDF), stiffness, LSODA
+    \item Error control and adaptive step size
+    \item Physical example: skydiver with quadratic drag (scalar ODE)
+    \item Systems of ODEs: the state vector $[y,v]$
+    \item \texttt{odeint} on long (``infinite'') time intervals
+    \item A stiff example: why the automatic method switch matters
+    \item Good practices and conclusions
+  \end{enumerate}
+\end{frame}
+
+% =========================================================
+\begin{frame}{1. Why a library?}
+  Our Euler and RK4 codes use a \textbf{fixed step} $h$ chosen by hand. Limitations:
+  \begin{itemize}
+    \item \textbf{One $h$ for the whole interval}: small enough for the fast transient means wasted work where the solution is smooth.
+    \item \textbf{No error estimate}: we only know the error if we have an exact solution or redo the run with a smaller $h$.
+    \item \textbf{Stability limits}: for some problems $h$ must be tiny even when the solution is smooth (stiffness, slide~10).
+    \item RK4 uses \emph{4 function evaluations per step} and throws away the information from previous steps.
+  \end{itemize}
+
+  \vspace{0.3em}
+  \begin{greenbox}[title={What a production solver adds}]
+    Variable step and order, an \emph{estimate} of the local error to control them,
+    automatic detection of stiffness, and reuse of past values to save evaluations.
+  \end{greenbox}
+\end{frame}
+
+% =========================================================
+\begin{frame}{2. What \texttt{odeint} is}
+  \texttt{scipy.integrate.odeint} is the Python interface to \textbf{LSODA}, a Fortran solver from the
+  ODEPACK library (A.~C.\ Hindmarsh). It solves the initial value problem
+  \[
+    \frac{\dd\mathbf y}{\dd t}=\mathbf f(\mathbf y,t),\qquad \mathbf y(t_0)=\mathbf y_0,
+  \]
+  where $\mathbf y$ may be a scalar or a vector (a \emph{system} of first-order ODEs), and returns the solution
+  at the times you request.
+
+  \vspace{0.3em}
+  \begin{goldbox}[title={A remark about the library}]
+    SciPy's documentation now recommends \texttt{solve\_ivp} for \emph{new} code; \texttt{odeint} remains available
+    and widely used. The ideas in this talk (multistep methods, adaptive step, error control, stiffness)
+    apply to both, and \texttt{odeint} is the topic of this unit.
+  \end{goldbox}
+
+  \vspace{0.3em}
+  The name \textbf{LSODA} reads ``Livermore Solver for ODEs with Automatic method switching'':
+  it chooses by itself between a method for \emph{non-stiff} problems and one for \emph{stiff} problems.
+\end{frame}
+
+% =========================================================
+\begin{frame}{2. Signature and main arguments}
+  \small
+  \texttt{y = odeint(func, y0, t, args=(), tfirst=False, rtol=None, atol=None, full\_output=False, ...)}
+
+  \vspace{0.5em}
+  \centering
+  \begin{tabular}{p{2.6cm}p{9.2cm}}
+    \toprule
+    Argument & Meaning\\
+    \midrule
+    \texttt{func} & Right-hand side $\mathbf f$. Default signature \texttt{func(y, t, *args)} (note: $y$ first!)\\
+    \texttt{y0} & Initial condition (scalar or array)\\
+    \texttt{t} & Increasing sequence of times where the solution is wanted; the first one is the initial time\\
+    \texttt{args} & Tuple of extra parameters passed to \texttt{func} (masses, coefficients, \dots)\\
+    \texttt{tfirst} & If \texttt{True}, \texttt{func} must have the signature \texttt{func(t, y, *args)}\\
+    \texttt{rtol, atol} & Relative / absolute tolerance (default $1.49012\times10^{-8}$ for both)\\
+    \texttt{full\_output} & If \texttt{True}, also return a dictionary with step sizes, counts, method used, \dots\\
+    \texttt{Dfun} & Optional Jacobian $\partial\mathbf f/\partial\mathbf y$ (used by the stiff method)\\
+    \texttt{tcrit, hmax, mxstep} & Critical times, maximum step, maximum number of internal steps\\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.5em}
+
+  \raggedright Returns an array of shape \texttt{(len(t), len(y0))}: one row per requested time.
+\end{frame}
+
+% =========================================================
+\begin{frame}[fragile]{2. Anatomy of a call (code)}
+  \lstinputlisting[firstline=34,lastline=46]{odeint_basic.py}
+
+  \vspace{0.4em}
+  \begin{itemize}
+    \item \texttt{dvdt(v, t, m, c)}: state first, time second, then the extra arguments passed through \texttt{args=(m, c)}.
+    \item Even for a scalar ODE the result has shape \texttt{(301, 1)}; \texttt{v[:, 0]} extracts the column.
+    \item The grid \texttt{t} says \emph{where we want values}; it does \textbf{not} set the internal step (slide~14).
+  \end{itemize}
+\end{frame}
+
+% =========================================================
+\begin{frame}{3. Inside \texttt{odeint} (I): linear multistep methods}
+  Euler and RK4 are \emph{one-step} methods: $y_{n+1}$ is built from $y_n$ only (RK4 evaluates $f$ four times inside the step and forgets them).
+  A \textbf{linear multistep method} reuses the past:
+  \[
+    \sum_{j=0}^{k}\alpha_j\,y_{n+j}=h\sum_{j=0}^{k}\beta_j\,f_{n+j},\qquad f_{n+j}\equiv f(t_{n+j},y_{n+j}).
+  \]
+  \begin{itemize}
+    \item If $\beta_k=0$ the method is \textbf{explicit} ($y_{n+k}$ appears only on the left).
+    \item If $\beta_k\neq0$ it is \textbf{implicit}: $y_{n+k}$ appears on both sides and an equation must be solved at each step.
+  \end{itemize}
+
+  \begin{greenbox}[title={Why this saves work}]
+    The values $f_{n},f_{n-1},\dots$ were already computed in previous steps, so the \emph{new} information per step costs
+    only about $1$--$2$ evaluations of $f$ instead of 4. In our example \texttt{odeint} used 173 evaluations for 83 steps ($\approx2.1$ per step).
+  \end{greenbox}
+  \vspace{0.3em}
+  LSODA uses two families: \textbf{Adams} (non-stiff problems) and \textbf{BDF} (stiff problems).
+\end{frame}
+
+% =========================================================
+\begin{frame}{3. Adams family (I): explicit step, Adams--Bashforth 2}
+  \small
+  Integrate the ODE over one step:
+  \[
+    y(t_{n+1})=y(t_n)+\int_{t_n}^{t_{n+1}}f\big(t,y(t)\big)\,\dd t .
+  \]
+  The integrand is unknown, but $f_{n}$ and $f_{n-1}$ are already known. \textbf{Simplification:} replace $f$ by the
+  straight line through $(t_{n-1},f_{n-1})$ and $(t_n,f_n)$. This is justified because $f(t,y(t))$ is a smooth function
+  of $t$ and a low-degree polynomial approximates it well over a short interval. With $t=t_n+sh$ ($\dd t=h\,\dd s$):
+  \[
+    p(t_n+sh)=f_n+s\,(f_n-f_{n-1}),\qquad
+    \int_{t_n}^{t_{n+1}}p\,\dd t=h\int_0^1\!\big[f_n+s(f_n-f_{n-1})\big]\dd s
+    =h\Big[f_n+\tfrac12(f_n-f_{n-1})\Big].
+  \]
+  \[
+    \boxed{\,y_{n+1}=y_n+h\Big(\tfrac32 f_n-\tfrac12 f_{n-1}\Big)\,}\qquad\text{(Adams--Bashforth 2)}
+  \]
+  \begin{goldbox}[title={Order and error}]
+    Using $k$ past points gives a polynomial of degree $k-1$ and a method of order $k$.
+    Expanding in Taylor series (checked symbolically), the local error is
+    $y(t_{n+1})-y_{n+1}=\tfrac{5}{12}h^3y'''(t_n)+O(h^4)$.
+    Note that $p$ is evaluated for $s\in[0,1]$, outside the data interval $[t_{n-1},t_n]$: \emph{extrapolation}.
+  \end{goldbox}
+\end{frame}
+
+% =========================================================
+\begin{frame}{3. Adams family (II): implicit step and predictor--corrector}
+  \small
+  Now interpolate through $(t_n,f_n)$ and $(t_{n+1},f_{n+1})$ (the unknown end point is included):
+  $p(t_n+sh)=f_n+s(f_{n+1}-f_n)$, so
+  \[
+    \int_{t_n}^{t_{n+1}}p\,\dd t=h\Big[f_n+\tfrac12(f_{n+1}-f_n)\Big]
+    \;\Rightarrow\;
+    \boxed{\,y_{n+1}=y_n+\tfrac h2\big(f_n+f_{n+1}\big)\,}\quad\text{(Adams--Moulton 2 = trapezoidal rule)}
+  \]
+  It is \textbf{implicit}, since $f_{n+1}=f(t_{n+1},y_{n+1})$. Its local error is $-\tfrac1{12}h^3y'''$: five times smaller in
+  magnitude than the explicit one, because now we \emph{interpolate} instead of extrapolating.
+
+  \vspace{0.3em}
+  \textbf{Predictor--corrector (PECE)}, for non-stiff problems:
+  \begin{enumerate}
+    \item[P] predict $y^{*}_{n+1}$ with the explicit formula (AB2);\quad
+    \item[E] evaluate $f^{*}_{n+1}=f(t_{n+1},y^{*}_{n+1})$;
+    \item[C] correct with the implicit formula using $f^{*}_{n+1}$;\quad
+    \item[E] evaluate $f_{n+1}$ at the corrected value.
+  \end{enumerate}
+  \begin{greenbox}[title={A free error estimate (Milne's idea)}]
+    $y_{n+1}-y^{*}_{n+1}=\big(\tfrac5{12}+\tfrac1{12}\big)h^3y'''=\tfrac12h^3y'''$, hence
+    $\text{local error of the corrector}\approx-\tfrac16\,(y_{n+1}-y^{*}_{n+1})$.
+    Comparing predictor and corrector measures the error without extra evaluations; this is the principle behind step control.
+  \end{greenbox}
+\end{frame}
+
+% =========================================================
+\begin{frame}{3. Inside \texttt{odeint} (II): stiffness}
+  \small
+  \textbf{Definition used here:} a problem is \emph{stiff} when the step size of an explicit method is limited by
+  \textbf{stability} and not by \textbf{accuracy}. Test equation $y'=-\lambda y$, $\lambda>0$ (solution $e^{-\lambda t}$):
+
+  \vspace{0.2em}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Explicit Euler:}
+      \[ y_{n+1}=y_n+h(-\lambda y_n)=(1-h\lambda)\,y_n \]
+      Stable only if $|1-h\lambda|\le1$, i.e.\ \boxed{h\le 2/\lambda}.
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Implicit Euler:}
+      \[ y_{n+1}=y_n+h(-\lambda y_{n+1})\Rightarrow y_{n+1}=\frac{y_n}{1+h\lambda} \]
+      $\big|1/(1+h\lambda)\big|<1$ for \emph{every} $h>0$: no stability limit.
+    \end{column}
+  \end{columns}
+
+  \vspace{0.4em}
+  \begin{itemize}
+    \item With $\lambda=1000$ the transient $e^{-\lambda t}$ dies in about 5\,ms, but an explicit method must keep $h<2/\lambda=0.002$ \emph{forever},
+          even when the solution is already smooth.
+    \item RK4 amplifies each step by $R(z)=1+z+\tfrac{z^2}2+\tfrac{z^3}6+\tfrac{z^4}{24}$, $z=-h\lambda$; $|R|\le1$ only for $h\lambda\lesssim2.785$.
+          For $h\lambda=10$: $R(-10)=291$.
+  \end{itemize}
+
+  \begin{goldbox}[title={Consequence}]
+    For stiff problems we need \textbf{implicit} methods whose stability region contains the whole negative real axis (or most of it).
+    LSODA's stiff method is BDF.
+  \end{goldbox}
+\end{frame}
+
+% =========================================================
+\begin{frame}{3. BDF methods and the Newton iteration}
+  \small
+  \textbf{BDF (backward differentiation formulas):} differentiate, instead of integrate, an interpolating polynomial in $y$.
+  For 2 steps, take the parabola through $(t_{n-1},y_{n-1}),(t_n,y_n),(t_{n+1},y_{n+1})$ and demand $p'(t_{n+1})=f_{n+1}$:
+  \[
+    \frac{3y_{n+1}-4y_n+y_{n-1}}{2h}=f_{n+1}
+    \;\Longrightarrow\;
+    \boxed{\,y_{n+1}=\tfrac43y_n-\tfrac13y_{n-1}+\tfrac23\,h\,f_{n+1}\,}\qquad(\text{BDF2; local error }-\tfrac29h^3y''')
+  \]
+  BDF1 is the implicit Euler method of the previous slide. \textbf{Why only orders $\le5$?} BDF methods of order above 6 are not zero-stable,
+  so codes stop at 5 (LSODA: \texttt{mxords=5}; Adams up to 12: \texttt{mxordn=12}).
+
+  \vspace{0.3em}
+  \textbf{Solving the implicit equation.} $G(y_{n+1})=y_{n+1}-\tfrac23hf(t_{n+1},y_{n+1})-\big(\tfrac43y_n-\tfrac13y_{n-1}\big)=0$.
+  \begin{itemize}
+    \item \emph{Fixed-point iteration} ($y^{(k+1)}=\dots+\tfrac23hf(t_{n+1},y^{(k)})$) converges only if $\tfrac23h\,|\partial f/\partial y|<1$,
+          i.e.\ $h\lesssim1.5/\lambda$: the \emph{same} restriction as an explicit method, which defeats the purpose.
+    \item \emph{Newton iteration}: $\big(I-\tfrac23hJ\big)\Delta=-G(y^{(k)})$ with $J=\partial f/\partial y$ has no such restriction
+          (for a linear problem it converges in one iteration). \texttt{odeint} builds $J$ by finite differences unless you give \texttt{Dfun}.
+  \end{itemize}
+\end{frame}
+
+% =========================================================
+\begin{frame}{3. LSODA: automatic switching, variable step and order}
+  \begin{itemize}
+    \setlength\itemsep{0.6em}
+    \item \textbf{Starts with Adams} (PECE, cheap per step): the right choice while the problem behaves as non-stiff.
+    \item \textbf{Monitors} the step size that each family would allow: the one limited by accuracy (Adams) and the one that
+          stability would impose. If the explicit family is being forced to unreasonably small steps, it
+          \textbf{switches to BDF} with Newton iteration; it switches back if stiffness disappears.
+    \item At every step it also adapts the \textbf{order} (Adams up to 12, BDF up to 5) and the \textbf{step size}
+          to keep the estimated local error below the tolerance.
+    \item The user does not have to know in advance whether the problem is stiff.
+  \end{itemize}
+
+  \vspace{0.3em}
+  \begin{greenbox}[title={What we observed (slides 18 and 25)}]
+    Skydiver (non-stiff): only Adams used, orders 3 to 7, 83 steps. Stiff example ($\lambda=1000$): Adams during the
+    first $\approx0.02$\,s (the transient), then BDF for the rest of the run.
+  \end{greenbox}
+\end{frame}
+
+% =========================================================
+\begin{frame}{4. Error control: \texttt{rtol} and \texttt{atol}}
+  \small
+  At each step \texttt{odeint} estimates the local error vector $\mathbf e$ and requires (SciPy documentation)
+  \[
+    \big\|\,\mathbf e/\mathrm{ewt}\,\big\|_\infty\le1,\qquad \mathrm{ewt}_i=\texttt{rtol}\,|y_i|+\texttt{atol}_i .
+  \]
+  \begin{itemize}
+    \item \textbf{rtol}: error relative to the size of the component (digits of accuracy). Dominates when $|y_i|$ is large.
+    \item \textbf{atol}: absolute floor. Needed when $y_i$ passes through or stays near $0$ (otherwise $\texttt{rtol}\,|y_i|\to0$ forces tiny steps).
+          It can be a vector: one value per component of the state.
+    \item Default $1.49012\times10^{-8}=\sqrt{\varepsilon_{\rm mach}}$ ($\varepsilon_{\rm mach}=2.2\times10^{-16}$): about half of the digits of double precision,
+          a compromise that stays far above roundoff but is accurate for most purposes.
+  \end{itemize}
+
+  \begin{goldbox}[title={Local error is not global error}]
+    The tolerance bounds the error made \emph{in each step}. Errors accumulate over many steps, so the final error is usually
+    a small multiple of the tolerance. In our example, default tolerances gave $1.8\times10^{-6}$\,m/s on $v\approx56$\,m/s
+    (relative $3\times10^{-8}\approx2\,\texttt{rtol}$).
+  \end{goldbox}
+\end{frame}
+
+% =========================================================
+\begin{frame}{4. Adaptive step and the output grid}
+  \small
+  \textbf{The time grid \texttt{t} does not control the accuracy.} LSODA chooses its own internal steps; when it passes a requested time it
+  \emph{interpolates} back to it (the documentation states that the time reached, \texttt{tcur}, is always at least the requested one).
+  \begin{itemize}
+    \item Example: 301 requested output times, but only \textbf{83 internal steps}: most outputs come from interpolation.
+    \item Step sizes ranged from 0.023\,s (start, fast change) to 0.86\,s (end, solution flat).
+  \end{itemize}
+
+  \vspace{0.3em}
+  \texttt{full\_output=True} returns a dictionary with (each vector has one entry per requested interval):
+  \centering
+  \begin{tabular}{ll}
+    \toprule
+    Key & Meaning\\
+    \midrule
+    \texttt{hu} & step size in use when each output time was reached\\
+    \texttt{tcur} & internal time reached\\
+    \texttt{nst} & cumulative number of internal steps\\
+    \texttt{nfe}, \texttt{nje} & cumulative evaluations of $f$ and of the Jacobian\\
+    \texttt{nqu} & method order in use\\
+    \texttt{mused} & method in use: 1 = Adams (non-stiff), 2 = BDF (stiff)\\
+    \texttt{tsw} & time of the last method switch\\
+    \texttt{message} & \texttt{'Integration successful.'} or the reason for failure\\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% =========================================================
+\begin{frame}{5. Physical example: skydiver with quadratic drag}
+  \small
+  A body of mass $m$ falls from rest; at high speed the air drag is proportional to $v^2$:
+  \[
+    m\frac{\dd v}{\dd t}=mg-c\,v^2,\qquad v(0)=0 .
+  \]
+  Dividing by $m$: $\ \dfrac{\dd v}{\dd t}=g-\dfrac cm v^2$. \quad
+  This ODE is \textbf{non-linear} in $v$, which is why a numerical solver is natural (here it also has an exact solution, to validate).
+
+  \vspace{0.3em}
+  \textbf{Terminal velocity} ($\dd v/\dd t=0$): $\ g=\dfrac cm v^2\Rightarrow\boxed{\vterm=\sqrt{\dfrac{mg}{c}}}$, and then $\dfrac cm=\dfrac{g}{\vterm^2}$, so
+  \[
+    \frac{\dd v}{\dd t}=g\left(1-\frac{v^2}{\vterm^2}\right).
+  \]
+  \begin{greenbox}[title={Numerical data}]
+    $m=80$ kg, $c=0.25$ kg/m ($c=\tfrac12\rho C_dA$), $g=9.81$ m/s$^2$ \;$\Rightarrow$\;
+    $\vterm=56.03$ m/s $\approx 202$ km/h, \quad characteristic time $\vterm/g=5.71$ s.
+  \end{greenbox}
+\end{frame}
+
+% =========================================================
+\begin{frame}{5. Exact solution (to validate \texttt{odeint})}
+  \small
+  Separate variables in $\ \dfrac{\dd v}{\dd t}=g\big(1-v^2/\vterm^2\big)$:
+  \[
+    \frac{\dd v}{1-v^2/\vterm^2}=g\,\dd t
+    \;\Rightarrow\;
+    \vterm\,\operatorname{artanh}\!\left(\frac{v}{\vterm}\right)=g\,t+C,
+  \]
+  because $\displaystyle\int\frac{\dd v}{1-v^2/\vterm^2}=\vterm\,\operatorname{artanh}(v/\vterm)$ for $|v|<\vterm$
+  (substituting $x=v/\vterm$, $\int\dd x/(1-x^2)=\operatorname{artanh}x$). With $v(0)=0$ we get $C=0$, and inverting:
+  \[
+    \boxed{\,v(t)=\vterm\tanh\!\left(\frac{g\,t}{\vterm}\right)\,}
+  \]
+  \begin{itemize}
+    \item $t\to\infty$: $\tanh\to1$, so $v\to\vterm$.
+    \item Small $t$: $\tanh x\approx x$, so $v\approx gt$ (free fall: drag is negligible at low speed). Both limits are physically correct.
+  \end{itemize}
+  \begin{goldbox}[title={Why this is a good test}]
+    The exact solution lets us measure the true error of \texttt{odeint} (and of RK4) instead of trusting the tolerance.
+    I also checked symbolically that this $v(t)$ satisfies the ODE and the initial condition.
+  \end{goldbox}
+\end{frame}
+
+% =========================================================
+\begin{frame}[fragile]{5. Code (1/2): the call and the first check}
+  \lstinputlisting[firstline=34,lastline=46]{odeint_basic.py}
+  \vspace{0.5em}
+  \textbf{Output of the script (default tolerances):}
+  \begin{lstlisting}[language={},basicstyle=\ttfamily\scriptsize]
+v_term = 56.0286 m/s,  characteristic time = 5.711 s
+v(30 s) odeint = 56.025495 m/s,  exact = 56.025495 m/s
+Max |error| with default tolerances = 1.794e-06 m/s
+  \end{lstlisting}
+\end{frame}
+
+% =========================================================
+\begin{frame}[fragile]{5. Code (2/2): looking inside with \texttt{full\_output}}
+  \lstinputlisting[firstline=56,lastline=65]{odeint_basic.py}
+  \vspace{0.4em}
+  \begin{lstlisting}[language={},basicstyle=\ttfamily\scriptsize]
+message: Integration successful.
+internal steps (nst)            = 83
+function evaluations (nfe)      = 173
+requested output points         = 301
+methods used (1=Adams, 2=BDF)   = [1]
+orders used                     = [3, 4, 5, 6, 7]
+step size range: 2.324e-02 ... 8.599e-01 s
+  \end{lstlisting}
+\end{frame}
+
+% =========================================================
+\begin{frame}{5. Results: solution, step size and cost}
+  \centering
+  \includegraphics[width=0.97\textwidth]{odeint_basic_figure.png}
+
+  \vspace{0.2em}
+  {\footnotesize Left: \texttt{odeint} (dots) against the analytical solution. Centre: internal step size, small at the beginning and growing as the solution flattens.
+  Right: maximum error against number of evaluations of $f$ for \texttt{odeint} (varying tolerance) and fixed-step RK4 (varying $N$).}
+\end{frame}
+
+% =========================================================
+\begin{frame}{5. Results: tolerances and comparison with fixed-step RK4}
+  \footnotesize
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \centering\textbf{\texttt{odeint}, \texttt{atol}=\texttt{rtol}}\\[0.3em]
+      \begin{tabular}{rrrr}
+        \toprule
+        rtol & $\texttt{rtol}\cdot\vterm$ & max error (m/s) & nfe\\
+        \midrule
+        $10^{-2}$  & $5.6\times10^{-1}$ & $1.0\times10^{-1}$  & 50\\
+        $10^{-4}$  & $5.6\times10^{-3}$ & $2.1\times10^{-3}$  & 72\\
+        $10^{-6}$  & $5.6\times10^{-5}$ & $1.9\times10^{-5}$  & 123\\
+        $10^{-8}$  & $5.6\times10^{-7}$ & $5.3\times10^{-7}$  & 177\\
+        $10^{-10}$ & $5.6\times10^{-9}$ & $2.9\times10^{-9}$  & 254\\
+        $10^{-12}$ & $5.6\times10^{-11}$ & $1.8\times10^{-10}$ & 388\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \centering\textbf{Fixed-step RK4 on $[0,30]$\,s}\\[0.3em]
+      \begin{tabular}{rrr}
+        \toprule
+        $N$ & max error (m/s) & nfe\\
+        \midrule
+        15  & $1.8\times10^{-2}$ & 60\\
+        30  & $9.2\times10^{-4}$ & 120\\
+        60  & $5.3\times10^{-5}$ & 240\\
+        120 & $3.1\times10^{-6}$ & 480\\
+        240 & $1.9\times10^{-7}$ & 960\\
+        480 & $1.2\times10^{-8}$ & 1920\\
+        960 & $7.4\times10^{-10}$ & 3840\\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.6em}
+  \begin{itemize}
+    \item The real error stays below $\texttt{rtol}\cdot\vterm$ (except the last row, where accumulation matters): tolerance is a good guide for the accuracy.
+    \item RK4 error drops by $\approx16$ each time $h$ is halved (e.g.\ $1.9\times10^{-7}\to1.2\times10^{-8}$): order 4 confirmed.
+    \item For errors between $10^{-6}$ and $10^{-7}$, \texttt{odeint} needs about \textbf{3 to 5 times fewer} evaluations than RK4 with a uniform grid.
+  \end{itemize}
+\end{frame}
+
+% =========================================================
+\begin{frame}[fragile]{6. Systems of ODEs: the state vector}
+  \small
+  Track also the distance fallen $y$ (downward). Two first-order equations, state $\mathbf s=[y,v]$:
+  \[
+    \frac{\dd y}{\dd t}=v,\qquad \frac{\dd v}{\dd t}=g-\frac cm v^2,\qquad y(0)=0,\ v(0)=0 .
+  \]
+  Exact solution: $\,y(t)=\displaystyle\int_0^t\vterm\tanh\!\Big(\frac{g\tau}{\vterm}\Big)\dd\tau=\frac{\vterm^2}{g}\ln\cosh\!\Big(\frac{g\,t}{\vterm}\Big)$,
+  since $\int\tanh x\,\dd x=\ln\cosh x$.
+
+  \vspace{0.2em}
+  \lstinputlisting[firstline=30,lastline=32]{odeint_system.py}
+  \lstinputlisting[firstline=51,lastline=57]{odeint_system.py}
+
+  \footnotesize
+  \begin{itemize}
+    \item \texttt{func} returns \textbf{one derivative per component}, in the same order as the state.
+    \item Shape \texttt{(301, 2)}: one column per component; \texttt{tfirst=True} allows \texttt{func(t, s, ...)}.
+  \end{itemize}
+\end{frame}
+
+% =========================================================
+\begin{frame}{6. Results: system}
+  \centering
+  \includegraphics[width=0.78\textwidth]{odeint_system_figure.png}
+
+  \vspace{0.3em}
+  \scriptsize
+  \begin{columns}[T]
+    \begin{column}{0.32\textwidth}
+      \begin{greenbox}[title={Default tolerances}]
+        Max error in $y$: $1.4\times10^{-6}$ m\\
+        Max error in $v$: $3.5\times10^{-7}$ m/s\\
+        $y(30\,\text{s})=1459.0586$ m (same as exact)
+      \end{greenbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{greenbox}[title={Tight tolerances}]
+        \texttt{rtol=atol=1e-10}:\\ max error in $y$ = $1.9\times10^{-8}$ m
+      \end{greenbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{goldbox}[title={A question from the data}]
+        Time to fall 1000 m, by interpolating $y(t)$: \textbf{21.8041 s}, equal to the exact $\tfrac{\vterm}{g}\operatorname{arccosh}\!\big(e^{1000g/\vterm^2}\big)$.
+      \end{goldbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =========================================================
+\begin{frame}{7. \texttt{odeint} on long (``infinite'') intervals}
+  \small
+  In the previous topic we mapped $[0,\infty)$ onto $[0,1)$ to make a fixed-step method reach large times.
+  An adaptive solver attacks the same difficulty differently: when the solution is flat, the error estimate is tiny and the step \textbf{grows}.
+  Same skydiver, final time $T$ enlarged (11 output points):
+  \vspace{0.3em}
+  \centering
+  \begin{tabular}{rrr}
+    \toprule
+    $T$ (s) & internal steps & $|v(T)-\vterm|$ (m/s)\\
+    \midrule
+    30       & 82  & $3.1\times10^{-3}$\\
+    300      & 113 & $2.5\times10^{-12}$\\
+    3000     & 115 & $7.1\times10^{-15}$\\
+    30\,000  & 117 & $0$\\
+    300\,000 & 119 & $0$\\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.4em}
+  \raggedright
+  \begin{goldbox}[title={Reading the table}]
+    Multiplying $T$ by $10^4$ adds only $\approx37$ steps (the steps grow roughly geometrically as $v\to\vterm$).
+    This works because the solution \emph{settles to a steady state}, the same condition under which the change of variable was valid.
+    If the solution kept oscillating or growing, the number of steps would grow in proportion to $T$.
+  \end{goldbox}
+\end{frame}
+
+% =========================================================
+\begin{frame}[fragile]{8. A stiff example: the problem}
+  \small
+  \[
+    \frac{\dd y}{\dd t}=-\lambda\,\big(y-\cos t\big),\qquad y(0)=0,\qquad \lambda=1000 .
+  \]
+  Linear equation $y'+\lambda y=\lambda\cos t$. Try $y_p=A\cos t+B\sin t$: matching $\cos t$ and $\sin t$ gives $B+\lambda A=\lambda$, $-A+\lambda B=0$, so
+  $A=\dfrac{\lambda^2}{1+\lambda^2}$, $B=\dfrac{\lambda}{1+\lambda^2}$. The homogeneous part is $Ce^{-\lambda t}$ and $y(0)=0$ gives $C=-A$:
+  \[
+    y(t)=A\cos t+B\sin t-A\,e^{-\lambda t}.
+  \]
+  After $\approx5$\,ms the exponential is gone and $y\approx\cos t$: smooth, slowly varying. But RK4 still needs $h\lambda<2.785$.
+
+  \begin{lstlisting}
+def f(y, t):
+    return -lam * (y - np.cos(t))
+
+y, info = odeint(f, 0.0, t, full_output=True)   # no special options needed
+  \end{lstlisting}
+\end{frame}
+
+% =========================================================
+\begin{frame}{8. Stiff example: results}
+  \footnotesize
+  \begin{columns}[T]
+    \begin{column}{0.46\textwidth}
+      \centering
+      \begin{tabular}{p{3.3cm}rr}
+        \toprule
+        Method & max error & nfe\\
+        \midrule
+        RK4, $h=0.01$ ($h\lambda=10$) & overflow (\texttt{nan}) & 4000\\
+        RK4, $h=0.002$ ($h\lambda=2$) & $2.0\times10^{-1}$\,$^{*}$ & 20\,000\\
+        \texttt{odeint} (default) & $4.3\times10^{-8}$ & \textbf{688}\\
+        \bottomrule
+      \end{tabular}
+
+      \vspace{0.5em}
+      {\scriptsize $^{*}$ The error occurs in the first step (transient poorly resolved); for $t\ge0.05$ s it is $5\times10^{-7}$.}
+
+      \vspace{0.6em}
+      \begin{greenbox}[title={What LSODA did}]
+        359 internal steps; Adams until $t\approx0.02$\,s, then BDF. Steps up to 0.07\,s, about \textbf{26 times} the RK4 stability limit 0.0028\,s.
+        27 Jacobian evaluations.
+      \end{greenbox}
+    \end{column}
+    \begin{column}{0.52\textwidth}
+      \centering
+      \includegraphics[width=\textwidth]{odeint_stiff_figure.png}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.5em}
+  \normalsize
+  With $h\lambda=10$ each RK4 step multiplies the error by $R(-10)=291$: after about 120 steps ($t\approx1.2$) the values reach $10^{300}$ and overflow.
+\end{frame}
+
+% =========================================================
+\begin{frame}{9. Good practices and typical pitfalls}
+  \small
+  \begin{itemize}
+    \setlength\itemsep{0.45em}
+    \item \textbf{Argument order:} default is \texttt{func(y, t, ...)}; with \texttt{tfirst=True} it is \texttt{func(t, y, ...)}. Mixing them silently gives wrong results.
+    \item \textbf{Shape:} output is \texttt{(len(t), len(y0))}, even for a scalar; use \texttt{[:, 0]} or unpack columns.
+    \item \textbf{Grid:} choose \texttt{t} for what you want to \emph{see} (plots, tables), not for accuracy; the solver steps by itself.
+    \item \textbf{Tolerances:} set \texttt{atol} explicitly when a component can be $\approx0$ or components have very different scales (use a vector).
+    \item \textbf{Check the status:} use \texttt{full\_output=True} and read \texttt{message}; warnings such as ``excess work done'' mean the step limit
+          (\texttt{mxstep}) was reached: relax the tolerance, check the problem for singularities, or suspect stiffness/a bug in \texttt{func}.
+    \item \textbf{Validate:} compare with an exact solution when available, or repeat with tolerances 100 times smaller and compare.
+    \item \textbf{Parameters:} pass constants through \texttt{args}, not through global variables that you later modify.
+    \item \textbf{Large stiff systems:} supply \texttt{Dfun} (or banded structure with \texttt{ml}, \texttt{mu}) to speed up the Newton iteration.
+  \end{itemize}
+\end{frame}
+
+% =========================================================
+\begin{frame}{10. Conclusions}
+  \begin{greenbox}[title={Main ideas}]
+    \texttt{odeint} = LSODA: variable-step, variable-order multistep methods with automatic Adams/BDF switching and local error control.
+  \end{greenbox}
+  \vspace{0.2em}
+  \small
+  \begin{itemize}
+    \setlength\itemsep{0.3em}
+    \item Multistep methods reuse past values of $f$: about $2$ evaluations per step instead of 4 for RK4; the predictor--corrector difference gives the error estimate.
+    \item In the skydiver example, to reach errors of $10^{-6}$--$10^{-7}$ it used 3 to 5 times fewer evaluations than uniform-step RK4,
+          and its steps grew from 0.02 to 0.86\,s as the solution flattened.
+    \item On stiff problems explicit RK4 diverges for $h\lambda>2.785$; \texttt{odeint} switched to BDF by itself and was accurate with 688 evaluations.
+    \item Systems are handled with a state vector; results have one column per component.
+    \item Tolerance is a \emph{local} control: validate against an exact solution or a tighter run.
+    \item For new code, SciPy recommends \texttt{solve\_ivp}, which exposes the same families of methods with a more modern interface.
+  \end{itemize}
+\end{frame}
+
+% =========================================================
+\begin{frame}{References}
+  \footnotesize
+  \begin{itemize}
+    \setlength\itemsep{0.6em}
+    \item A.\,C.\ Hindmarsh, ``ODEPACK, a systematized collection of ODE solvers'', in \emph{Scientific Computing} (R.\,S.\ Stepleman et al., eds.), North-Holland, 1983, pp.\ 55--64.
+    \item L.\,R.\ Petzold, ``Automatic selection of methods for solving stiff and nonstiff systems of ordinary differential equations'', \emph{SIAM J.\ Sci.\ Stat.\ Comput.}\ \textbf{4} (1983) 136--148.
+    \item E.\ Hairer, S.\,P.\ N{\o}rsett, G.\ Wanner, \emph{Solving Ordinary Differential Equations I: Nonstiff Problems}, Springer.
+    \item E.\ Hairer, G.\ Wanner, \emph{Solving Ordinary Differential Equations II: Stiff and Differential-Algebraic Problems}, Springer.
+    \item R.\,L.\ Burden, J.\,D.\ Faires, \emph{Numerical Analysis}, Cengage (multistep methods and stability).
+    \item SciPy documentation, \texttt{scipy.integrate.odeint}, \url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.integrate.odeint.html}.
+  \end{itemize}
+  \vspace{0.5em}
+  {\scriptsize The numerical results in these slides come from the scripts \texttt{odeint\_basic.py}, \texttt{odeint\_system.py} and \texttt{odeint\_stiff.py}
+  (SciPy 1.18.1, NumPy 2.5.3).}
+\end{frame}
+
+\end{document}

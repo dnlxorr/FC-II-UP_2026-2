@@ -1,0 +1,333 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs}
+\usepackage[most]{tcolorbox}
+\usepackage{graphicx}
+% Run eigenvalue_oscillator.py first: it creates the three fig_*.png files
+
+\definecolor{upred}{RGB}{150,20,25}
+\definecolor{upgray}{RGB}{90,90,90}
+\usetheme{Madrid}
+\usecolortheme[named=upred]{structure}
+\setbeamercolor{palette primary}{bg=upred,fg=white}
+\setbeamercolor{palette secondary}{bg=upgray,fg=white}
+\setbeamercolor{palette tertiary}{bg=upred!80!black,fg=white}
+\setbeamercolor{frametitle}{bg=upred,fg=white}
+\setbeamertemplate{navigation symbols}{}
+\newtcolorbox{key}[1]{colback=upred!4,colframe=upred,title={#1},
+  fonttitle=\bfseries,boxrule=0.6pt,left=4pt,right=4pt,top=2pt,bottom=2pt}
+
+\title[Eigenvalue Problems]{Eigenvalue Problems\\ in Boundary Value Problems}
+\subtitle{Application: the quantum harmonic oscillator}
+\author[C. Vargas]{Cristian Vargas}
+\institute[Unipamplona]{Universidad de Pamplona --- Facultad de Ciencias B\'asicas\\
+Física Computacional II}
+\date{December 2026}
+
+\begin{document}
+
+\begin{frame}\titlepage\end{frame}
+
+\begin{frame}{Outline}\tableofcontents\end{frame}
+
+\section{The topic}
+\begin{frame}{Initial value vs.\ boundary value problems}
+A second-order differential equation needs two conditions.
+\begin{columns}[T]
+\column{0.47\textwidth}
+\begin{key}{Initial value problem (IVP)}
+Both at the same point:
+\[y(a)=\alpha,\quad y'(a)=\beta\]
+March forward step by step (Euler, RK4).
+\end{key}
+\column{0.47\textwidth}
+\begin{key}{Boundary value problem (BVP)}
+One at each end:
+\[y(a)=\alpha,\quad y(b)=\beta\]
+We cannot simply march: the initial slope is unknown.
+\end{key}
+\end{columns}
+\medskip
+An \textbf{eigenvalue problem} is a special BVP: the equation also contains an unknown parameter $\lambda$, and equation and boundary conditions are \textbf{homogeneous}.
+\end{frame}
+
+\begin{frame}{The idea of an eigenvalue: matrices first}
+\[A\mathbf{v}=\lambda\mathbf{v},\qquad\mathbf{v}\neq0\]
+\begin{itemize}
+\item $A$ usually changes the direction of a vector. An \textbf{eigenvector} stays on its own line.
+\item The scaling factor $\lambda$ is the \textbf{eigenvalue}.
+\item Rewrite as $(A-\lambda I)\mathbf{v}=0$. If $A-\lambda I$ were invertible, then $\mathbf{v}=0$.
+\end{itemize}
+\begin{key}{Characteristic equation}
+\[\det(A-\lambda I)=0\]
+\end{key}
+An $N\times N$ matrix has $N$ eigenvalues (counting multiplicity). If $A$ is real symmetric, they are real and the eigenvectors can be chosen orthogonal.
+\end{frame}
+
+\begin{frame}{Eigenvalue problems for differential equations}
+\[\mathcal{L}y=\lambda y,\qquad y(a)=0,\quad y(b)=0\]
+\begin{itemize}
+\item $\mathcal{L}$ is a differential operator: it plays the role of the matrix $A$.
+\item The \textbf{eigenfunction} $y(x)$ plays the role of the eigenvector.
+\item Both $y(x)$ and $\lambda$ are unknown.
+\item $y\equiv0$ is always a solution (trivial). We look for $y\not\equiv0$.
+\item If $y$ is a solution, so is $Cy$: the amplitude is fixed later by \textbf{normalization}.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Why only some values of $\lambda$ work}
+For a linear second-order equation: $\;y(x)=c_1y_1(x;\lambda)+c_2y_2(x;\lambda)$.
+
+The two boundary conditions read
+\[\underbrace{\begin{pmatrix}y_1(a;\lambda)&y_2(a;\lambda)\\y_1(b;\lambda)&y_2(b;\lambda)\end{pmatrix}}_{M(\lambda)}
+\begin{pmatrix}c_1\\c_2\end{pmatrix}=\begin{pmatrix}0\\0\end{pmatrix}\]
+\begin{key}{Eigenvalue condition}
+A non-zero solution $(c_1,c_2)$ exists only if $\;\det M(\lambda)=0$.
+\end{key}
+The boundary conditions select a \textbf{discrete} set $\lambda_0,\lambda_1,\lambda_2,\dots$
+Often this equation cannot be solved by hand: we need numerical methods.
+\end{frame}
+
+\begin{frame}{Sturm--Liouville problems}
+Many equations of physics have the form
+\[-\frac{d}{dx}\!\left(p(x)\frac{dy}{dx}\right)+q(x)\,y=\lambda\,w(x)\,y,\qquad y(a)=y(b)=0\]
+with $p>0$, $w>0$. For the regular case:
+\begin{itemize}
+\item Eigenvalues are real and ordered: $\lambda_0<\lambda_1<\lambda_2<\dots\to\infty$.
+\item Eigenfunctions are orthogonal: $\displaystyle\int_a^b y_my_n\,w\,dx=0$ for $m\neq n$.
+\item $y_n$ has exactly $n$ zeros inside $(a,b)$.
+\end{itemize}
+\medskip
+These properties are \textbf{tests} for any numerical solution.
+\end{frame}
+
+\section{Method 1: finite differences}
+\begin{frame}{Finite differences: the idea}
+Model problem (Sturm--Liouville with $p=\alpha$ constant, $w=1$):
+\[-\alpha\,y''+q(x)\,y=\lambda y,\qquad y(a)=y(b)=0\]
+\begin{key}{Idea}
+Replace the unknown \emph{function} by its values on a grid. The differential operator becomes a \emph{matrix}.
+\end{key}
+\begin{enumerate}
+\item Build the grid.
+\item Replace $y''$ by a difference formula.
+\item Apply the equation at every interior point and impose the boundaries.
+\item Solve the matrix eigenvalue problem.
+\item Normalize and check convergence.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Steps 1 and 2: grid and second derivative}
+\[x_i=a+ih,\qquad h=\frac{b-a}{N+1},\qquad y_i\approx y(x_i),\quad i=0,\dots,N+1\]
+Taylor expansions around $x_i$:
+\[y_{i\pm1}=y_i\pm hy_i'+\frac{h^2}{2}y_i''\pm\frac{h^3}{6}y_i'''+\frac{h^4}{24}y_i^{(4)}\pm\dots\]
+Adding them cancels the odd powers:
+\begin{key}{Central difference}
+\[y_i''=\frac{y_{i+1}-2y_i+y_{i-1}}{h^2}-\frac{h^2}{12}y_i^{(4)}+O(h^4)\]
+\end{key}
+We drop the $h^2$ term: it vanishes as the grid is refined. This is the source of the error.
+\end{frame}
+
+\begin{frame}{Step 3: assemble the matrix}
+At each interior point $i=1,\dots,N$:
+\[-\frac{\alpha}{h^2}y_{i-1}+\left(\frac{2\alpha}{h^2}+q_i\right)y_i-\frac{\alpha}{h^2}y_{i+1}=\lambda y_i,\qquad y_0=y_{N+1}=0\]
+\[
+\begin{pmatrix}d_1&e&&\\e&d_2&e&\\&\ddots&\ddots&\ddots\\&&e&d_N\end{pmatrix}
+\begin{pmatrix}y_1\\y_2\\\vdots\\y_N\end{pmatrix}
+=\lambda\begin{pmatrix}y_1\\y_2\\\vdots\\y_N\end{pmatrix},
+\qquad d_i=\frac{2\alpha}{h^2}+q_i,\quad e=-\frac{\alpha}{h^2}
+\]
+The matrix is \textbf{symmetric} (real eigenvalues, orthogonal eigenvectors) and \textbf{tridiagonal} (only $2N-1$ numbers stored).
+\end{frame}
+
+\begin{frame}{Step 4: solving the matrix eigenvalue problem}
+Expanding $\det(H-\lambda I)$ as a polynomial is expensive and unstable for large $N$.
+
+\textbf{Sturm sequence} for this symmetric tridiagonal matrix $H$:
+\[r_1=d_1-\lambda,\qquad r_i=d_i-\lambda-\frac{e^2}{r_{i-1}}\]
+\begin{key}{Counting property}
+The number of negative $r_i$ equals the number of eigenvalues smaller than $\lambda$.
+\end{key}
+\begin{itemize}
+\item Bisect on $\lambda$ using this count to locate each eigenvalue.
+\item Get each eigenvector by inverse iteration.
+\item In Python: \texttt{scipy.linalg.eigh\_tridiagonal} (LAPACK routines).
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Step 5: normalization and accuracy}
+\begin{itemize}
+\item Normalize with a discrete integral: $\;h\sum_i y_i^2=1$.
+\item For smooth problems the error of each eigenvalue behaves as $O(h^2)$: halving $h$ divides it by about 4.
+\item The matrix gives $N$ eigenvalues, but only the \textbf{lowest} ones are accurate: high modes oscillate too fast for the grid.
+\item Check: refine the grid until the wanted digits stop changing.
+\end{itemize}
+\end{frame}
+
+\section{Method 2: shooting}
+\begin{frame}{Shooting: the idea}
+Turn the BVP back into an IVP and ``aim'' at the other boundary.
+\[y'=z,\qquad z'=\frac{q(x)-\lambda}{\alpha}\,y,\qquad y(a)=0,\quad z(a)=1\]
+\begin{itemize}
+\item $z(a)=1$ is arbitrary: the problem is linear and homogeneous, so the slope only rescales $y$.
+\item For a trial $\lambda$, integrate up to $x=b$.
+\item Define the \textbf{mismatch} $F(\lambda)=y(b;\lambda)$.
+\end{itemize}
+\begin{key}{Eigenvalue condition}
+$\lambda$ is an eigenvalue if and only if $F(\lambda)=0$.
+\end{key}
+\end{frame}
+
+\begin{frame}{Shooting: the algorithm}
+\begin{enumerate}
+\item \textbf{Integrate} with RK4, $\mathbf{u}=(y,z)$, $\mathbf{u}'=\mathbf{f}(x,\mathbf{u})$:
+\[\begin{aligned}
+\mathbf{k}_1&=\mathbf{f}(x,\mathbf{u}), & \mathbf{k}_2&=\mathbf{f}(x+\tfrac h2,\mathbf{u}+\tfrac h2\mathbf{k}_1),\\
+\mathbf{k}_3&=\mathbf{f}(x+\tfrac h2,\mathbf{u}+\tfrac h2\mathbf{k}_2), & \mathbf{k}_4&=\mathbf{f}(x+h,\mathbf{u}+h\mathbf{k}_3),
+\end{aligned}\]
+\[\mathbf{u}(x+h)=\mathbf{u}+\tfrac h6(\mathbf{k}_1+2\mathbf{k}_2+2\mathbf{k}_3+\mathbf{k}_4)\]
+\item \textbf{Scan} $\lambda$ and find intervals where $F$ changes sign.
+\item \textbf{Bisect}: take the midpoint, keep the half with the sign change, repeat until the tolerance is reached.
+\item \textbf{Identify} the state by counting the zeros of $y$.
+\end{enumerate}
+\end{frame}
+
+\begin{frame}{Comparison of the two methods}
+\begin{columns}[T]
+\column{0.47\textwidth}
+\begin{key}{1. Finite differences (matrix)}
+Discretize $x$ $\to$ the ODE becomes\\ $H\boldsymbol{\psi}=E\boldsymbol{\psi}$.\\[3pt]
+$+$ many eigenpairs at once\\
+$-$ accuracy limited by $h^2$
+\end{key}
+\column{0.47\textwidth}
+\begin{key}{2. Shooting}
+Guess $E$, integrate as an initial value problem, adjust $E$ until the far boundary condition holds.\\[3pt]
+$+$ high accuracy (RK4)\\
+$-$ one eigenvalue at a time
+\end{key}
+\end{columns}
+\end{frame}
+
+\section{Physics example}
+\begin{frame}{The quantum harmonic oscillator}
+\[-\frac{\hbar^2}{2m}\frac{d^2\psi}{dX^2}+\frac12 m\omega^2X^2\psi=\mathcal{E}\psi,
+\qquad \psi(\pm\infty)=0\]
+Dimensionless variables:
+\[X=x\sqrt{\frac{\hbar}{m\omega}},\qquad \mathcal{E}=E\,\hbar\omega\]
+\begin{key}{Dimensionless eigenvalue problem}
+\[-\frac12\psi''(x)+\frac12x^2\psi(x)=E\,\psi(x)\]
+\end{key}
+Why? It removes $\hbar,m,\omega$: numbers are of order 1 and one run covers every oscillator.\\
+Exact solution (our test): $E_n=n+\tfrac12$.
+\end{frame}
+
+\begin{frame}{Truncating the infinite domain}
+A computer cannot store $x\in(-\infty,\infty)$. For $|x|\gg1$ the term $x^2$ dominates $2E$:
+\[\psi''\approx x^2\psi\;\Rightarrow\;\psi\sim e^{\pm x^2/2},\qquad
+\text{physical solution: } e^{-x^2/2}\]
+\begin{key}{Approximation}
+\[\psi(\pm\infty)=0\;\longrightarrow\;\psi(\pm L)=0,\qquad L=8\]
+\end{key}
+\begin{itemize}
+\item $e^{-L^2/2}=e^{-32}\approx 1.3\times10^{-14}$.
+\item Highest state used ($n=4$): classical turning point $x=\sqrt{2n+1}=3\ll L$.
+\item So the walls do not disturb the first five states at our accuracy.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Applying finite differences}
+Compare with the model problem: $y\to\psi$, $\lambda\to E$, $\alpha=\tfrac12$, $q=\tfrac12x^2$, $a=-L$, $b=L$.
+\begin{key}{Matrix elements}
+\[d_i=\frac1{h^2}+\frac{x_i^2}{2},\qquad e=-\frac1{2h^2}\]
+\end{key}
+\begin{itemize}
+\item $L=8$, $N=799$, so $h=0.02$.
+\item Solve with \texttt{eigh\_tridiagonal} for the 5 lowest states.
+\item Normalize: $h\sum_i\psi_i^2=1$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{A $3\times3$ case by hand ($L=3$, $h=1.5$)}
+\[x=(-1.5,\,0,\,1.5),\qquad
+H=\begin{pmatrix}1.5694&-0.2222&0\\-0.2222&0.4444&-0.2222\\0&-0.2222&1.5694\end{pmatrix}\]
+$\det(H-EI)=0$ factorizes:
+\[(1.5694-E)\left[E^2-2.0139E+0.5988\right]=0\]
+\begin{center}
+\begin{tabular}{lccc}\toprule
+ & $E_0$ & $E_1$ & $E_2$\\\midrule
+3 points & 0.3626 & 1.5694 & 1.6513\\
+Exact & 0.5 & 1.5 & 2.5\\\bottomrule
+\end{tabular}
+\end{center}
+Crude but recognizable. Refining the grid fixes it.
+\end{frame}
+
+\begin{frame}{Applying shooting}
+\[\psi'=\phi,\qquad\phi'=(x^2-2E)\,\psi,\qquad\psi(-L)=0,\quad\phi(-L)=1\]
+\begin{itemize}
+\item RK4 from $x=-8$ to $x=8$ with step $0.01$.
+\item $F(E)=\psi(L;E)$.
+\item Bisection in $(n+0.2,\;n+0.9)$, $n=0,\dots,4$, tolerance $10^{-10}$.
+\end{itemize}
+\end{frame}
+
+\begin{frame}{The shooting function}
+\centering
+\includegraphics[width=\textwidth,height=0.74\textheight,keepaspectratio]{fig_shooting.png}
+
+{\small Each sign change brackets one eigenvalue (log scale, since $|F|$ is huge).}
+\end{frame}
+
+\section{Results}
+\begin{frame}{Eigenvalues ($L=8$, $N=799$, $h=0.02$)}
+\centering
+\begin{tabular}{cccccc}\toprule
+$n$ & Exact & Finite diff. & Shooting ($h=0.01$) & FD error & Predicted\\\midrule
+0&0.5&0.49998750&0.50000000&$-1.25\times10^{-5}$&$-1.25\times10^{-5}$\\
+1&1.5&1.49993750&1.50000000&$-6.25\times10^{-5}$&$-6.25\times10^{-5}$\\
+2&2.5&2.49983749&2.50000000&$-1.63\times10^{-4}$&$-1.63\times10^{-4}$\\
+3&3.5&3.49968747&3.50000001&$-3.13\times10^{-4}$&$-3.13\times10^{-4}$\\
+4&4.5&4.49948744&4.50000002&$-5.13\times10^{-4}$&$-5.13\times10^{-4}$\\\bottomrule
+\end{tabular}
+\medskip
+\begin{key}{Predicted discretization error (first-order perturbation theory)}
+\[\Delta E_n\simeq-\frac{h^2}{32}\,(2n^2+2n+1)\]
+\end{key}
+Higher states oscillate faster $\Rightarrow$ larger error.
+\end{frame}
+
+\begin{frame}{Eigenfunctions}
+\centering
+\includegraphics[width=\textwidth,height=0.74\textheight,keepaspectratio]{fig_eigenfunctions.png}
+
+{\small $\psi_n$ ($n=0,\dots,4$), each drawn at its energy: $n$ nodes and parity $(-1)^n$.}
+\end{frame}
+
+\begin{frame}{Convergence}
+\centering
+\includegraphics[width=\textwidth,height=0.74\textheight,keepaspectratio]{fig_convergence.png}
+
+{\small Parallel to $h^2/32$ (slope 2): halving $h$ divides the error by 4.}
+\end{frame}
+
+\section{Conclusions}
+\begin{frame}{Conclusions}
+\begin{itemize}
+\item Boundary conditions turn a differential equation into an eigenvalue problem: \textbf{energy quantization}.
+\item Finite differences give a symmetric tridiagonal matrix and several states at once.
+\item Shooting is an independent, accurate check.
+\item Both reproduce $E_n=n+\frac12$; the FD error behaves as $h^2$, as predicted.
+\item For another potential only $V(x)$ (and possibly $L$, $h$) must change.
+\end{itemize}
+\medskip
+\begin{key}{References}
+\small
+W. H. Press et al., \emph{Numerical Recipes}, 3rd ed., chs. 11 and 18.\\
+M. Newman, \emph{Computational Physics}, ch. 8.\\
+D. J. Griffiths, \emph{Introduction to Quantum Mechanics}, sec. 2.3.
+\end{key}
+\end{frame}
+
+\end{document}

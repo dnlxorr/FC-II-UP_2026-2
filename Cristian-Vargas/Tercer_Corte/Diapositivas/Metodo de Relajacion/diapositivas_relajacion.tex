@@ -1,0 +1,476 @@
+% =============================================================================
+% diapositivas_relajacion.tex
+% The Relaxation Method for Boundary-Value Problems
+% Computational Physics II - Universidad de Pamplona
+%
+% Compile with:  pdflatex diapositivas_relajacion.tex   (run it twice)
+% Figures: run first  python metodo_relajacion.py  (creates the folder "figuras/")
+% Institutional colours are defined below (UPred, UPgray): edit them if needed.
+% =============================================================================
+\documentclass[aspectratio=169,10pt]{beamer}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\usepackage[most]{tcolorbox}
+
+% ---------- Institutional palette ----------
+\definecolor{UPred}{RGB}{153,27,48}
+\definecolor{UPgray}{RGB}{89,89,89}
+\definecolor{UPlight}{RGB}{242,238,238}
+
+\setbeamercolor{structure}{fg=UPred}
+\setbeamercolor{normal text}{fg=black}
+\setbeamercolor{title}{fg=UPred}
+\setbeamercolor{block title}{bg=UPred,fg=white}
+\setbeamercolor{block body}{bg=UPlight,fg=black}
+\setbeamercolor{itemize item}{fg=UPred}
+\setbeamercolor{enumerate item}{fg=UPred}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize item}[circle]
+\setbeamerfont{block title}{size=\small,series=\bfseries}
+
+% Red title bar for every frame
+\setbeamertemplate{frametitle}{%
+  \vskip-1pt
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.4ex,dp=1.4ex,leftskip=1.2em]{frametitle}
+    \usebeamercolor[fg]{frametitle}\color{white}\bfseries\insertframetitle
+  \end{beamercolorbox}
+  \vskip-1pt
+  {\color{UPgray}\rule{\paperwidth}{1.2pt}}}
+\setbeamercolor{frametitle}{bg=UPred,fg=white}
+
+% Footline
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{beamercolorbox}[wd=.8\paperwidth,ht=2.4ex,dp=1ex,leftskip=1em]{footline}
+      \color{white}\footnotesize Universidad de Pamplona \,|\, Computational Physics II \,|\, Relaxation method
+    \end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.2\paperwidth,ht=2.4ex,dp=1ex,rightskip=1em]{footline}
+      \hfill\color{white}\footnotesize\insertframenumber\,/\,\inserttotalframenumber
+    \end{beamercolorbox}}}
+\setbeamercolor{footline}{bg=UPgray}
+
+% Python listings
+\lstdefinestyle{py}{
+  language=Python, basicstyle=\ttfamily\scriptsize, keywordstyle=\color{UPred}\bfseries,
+  commentstyle=\color{UPgray}\itshape, stringstyle=\color{blue!60!black},
+  showstringspaces=false, frame=single, rulecolor=\color{UPgray},
+  backgroundcolor=\color{UPlight}, columns=fullflexible, keepspaces=true,
+  xleftmargin=2pt, xrightmargin=2pt}
+
+\newcommand{\key}[1]{\textcolor{UPred}{\textbf{#1}}}
+\newcommand{\eps}{\varepsilon_0}
+
+\title{\textbf{The Relaxation Method}\\[2pt]\large for Boundary-Value Problems}
+\subtitle{From 1D ODEs to the Laplace and Poisson equations in electrostatics}
+\author{Computational Physics II}
+\institute{Universidad de Pamplona \\ Facultad de Ciencias B\'asicas \\ Physics Program}
+\date{\today}
+
+\begin{document}
+
+% ------------------------------------------------------------------ 1
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[UPred] (current page.north west) rectangle ([yshift=-4.6cm]current page.north east);
+    \fill[UPgray] ([yshift=-4.6cm]current page.north west) rectangle ([yshift=-4.75cm]current page.north east);
+  \end{tikzpicture}
+  \vspace*{0.6cm}
+  \begin{center}
+    {\color{white}\Huge\bfseries The Relaxation Method}\\[4pt]
+    {\color{white}\Large for Boundary-Value Problems}\\[3pt]
+    {\color{white}\normalsize From 1D ODEs to the Laplace and Poisson equations}
+  \end{center}
+  \vspace*{1.6cm}
+  \begin{center}
+    {\large Computational Physics II}\\[3pt]
+    Universidad de Pamplona --- Facultad de Ciencias B\'asicas\\[3pt]
+    \small Physics Program
+  \end{center}
+\end{frame}
+
+% ------------------------------------------------------------------ 2
+\begin{frame}{Outline}
+  
+    \begin{enumerate}
+      \item Boundary-value problems: what is different?
+      \item The idea of relaxation
+      \item 1D warm-up: an ODE with boundary conditions
+      \item 2D: grid, five-point stencil, Laplace/Poisson
+      \item Jacobi, Gauss--Seidel and SOR
+      \item Why and how fast it converges
+      \item Physical example in Python (electrostatics)
+      \item Practical advice and summary
+    \end{enumerate}
+\end{frame}
+
+% ------------------------------------------------------------------ 3
+\begin{frame}{Initial-value vs.\ boundary-value problems}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \textbf{Initial-value problem (IVP)}
+    \begin{itemize}
+      \item All conditions given at \emph{one} point: $x(0),\,\dot x(0)$.
+      \item Euler, Runge--Kutta: we \emph{march} forward step by step.
+    \end{itemize}
+    \column{0.48\textwidth}
+    \textbf{Boundary-value problem (BVP)}
+    \begin{itemize}
+      \item Conditions given at \emph{different} points (e.g.\ both ends, or the whole border of a region).
+      \item There is nothing to march from: all unknowns are coupled and must be found \key{simultaneously}.
+    \end{itemize}
+  \end{columns}
+  \vspace{4pt}
+  \begin{block}{Physical sources of BVPs}
+    Electrostatics ($\nabla^2V=-\rho/\eps$), steady-state heat conduction, membranes and strings in equilibrium, ideal fluids, stationary quantum states\ldots
+  \end{block}
+  \vspace{2pt}
+  \textbf{Two strategies:} \emph{shooting} (guess missing initial data, integrate, correct) or \key{relaxation}: discretise everything and let the whole solution settle.
+\end{frame}
+
+% ------------------------------------------------------------------ 4
+\begin{frame}{The idea of relaxation}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \begin{enumerate}
+      \item Cover the domain with a \key{grid} and keep one unknown value per node.
+      \item Replace derivatives by \key{finite differences}: each node obeys an algebraic equation linking it to its neighbours.
+      \item Make a \key{first guess} for all nodes (e.g.\ zero), keeping the boundary values fixed.
+      \item \key{Sweep} over the nodes, replacing each value by what its own equation says given its neighbours.
+      \item Repeat until nothing changes appreciably.
+    \end{enumerate}
+    \column{0.42\textwidth}
+    \begin{tcolorbox}[colback=UPlight,colframe=UPred,title={Physical picture}]
+      \small
+      A stretched rubber membrane pinned on a frame: each point ends up at the \textbf{average height of its neighbours}.
+      The iteration mimics the membrane (or the temperature field) \emph{relaxing} to equilibrium --- hence the name.
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 5
+\begin{frame}{1D warm-up: discretising $x''=f$}
+  \textbf{Taylor expansion} of $x(t\pm h)$ around $t$:
+  \[
+    x(t\pm h)=x\pm h\,x'+\tfrac{h^2}{2}x''\pm\tfrac{h^3}{6}x'''+\tfrac{h^4}{24}x''''\pm\cdots
+  \]
+  Adding both: the odd powers of $h$ \key{cancel by symmetry},
+  \[
+    x(t+h)+x(t-h)=2x+h^2x''+\tfrac{h^4}{12}x''''+\cdots
+    \;\Rightarrow\;
+    x''=\frac{x(t+h)-2x(t)+x(t-h)}{h^2}\;-\;\frac{h^2}{12}x''''+\cdots
+  \]
+  \begin{tcolorbox}[colback=UPlight,colframe=UPred]
+    Central second difference: $\;x''_i\approx\dfrac{x_{i+1}-2x_i+x_{i-1}}{h^2}$, with truncation error $\mathcal{O}(h^2)$.
+  \end{tcolorbox}
+  \small Why not a one-sided formula? It keeps the odd terms and is only $\mathcal{O}(h)$; the symmetric stencil gains one order for free.
+\end{frame}
+
+% ------------------------------------------------------------------ 6
+\begin{frame}{1D example: ball thrown up, caught after $T=10$ s}
+  \textbf{Problem:} $\ddot x=-g$, \; $x(0)=0$, \; $x(T)=0$ (boundary conditions in time, unknown $v_0$).\\
+  \textbf{Grid:} $t_i=ih$, $h=T/N$, $N=50$. \textbf{Discrete equation and relaxation update:}
+  \[
+    \frac{x_{i+1}-2x_i+x_{i-1}}{h^2}=-g
+    \;\Longrightarrow\;
+    \boxed{\,x_i^{\text{new}}=\tfrac12\left(x_{i+1}+x_{i-1}+g\,h^2\right)\,}
+  \]
+  \begin{columns}[T]
+    \column{0.62\textwidth}
+    \includegraphics[width=\linewidth]{figuras_en/fig1_relajacion_1d.png}
+    \column{0.36\textwidth}
+    \small
+    \begin{itemize}
+      \item Exact solution $x=\tfrac g2 t(T-t)$ is a parabola: the scheme is \emph{exact} for it (it has $x''''=0$), so the remaining error is only the \key{iteration error}.
+      \item 9790 Jacobi sweeps for $|\Delta x|<10^{-9}$ m; final error $5\times10^{-7}$ m.
+      \item Recovered $v_0=49.05$ m/s $=gT/2$.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 7
+\begin{frame}{2D: grid and five-point stencil}
+  \begin{columns}[T]
+    \column{0.45\textwidth}
+    \centering
+    \begin{tikzpicture}[scale=1.15]
+      \foreach \i in {0,...,4} {\draw[gray!50] (\i,0)--(\i,4); \draw[gray!50] (0,\i)--(4,\i);}
+      \draw[UPred,very thick] (1,2)--(3,2); \draw[UPred,very thick] (2,1)--(2,3);
+      \foreach \p in {(2,2),(3,2),(1,2),(2,3),(2,1)} \fill[UPred] \p circle (3pt);
+      \node[above right] at (2,2) {$V_{i,j}$};
+      \node[right] at (3,2) {$V_{i,j+1}$};
+      \node[left] at (1,2) {$V_{i,j-1}$};
+      \node[above] at (2,3) {$V_{i+1,j}$};
+      \node[below] at (2,1) {$V_{i-1,j}$};
+      \draw[<->] (0,-0.4)--(1,-0.4) node[midway,below]{$h$};
+      \node[UPgray] at (2,-0.9) {$x_j=jh,\;\; y_i=ih$};
+    \end{tikzpicture}
+    \column{0.53\textwidth}
+    Taylor in $x$ and in $y$ (same $h$) and add:
+    \[
+      \nabla^2V\approx\frac{V_{i,j+1}+V_{i,j-1}+V_{i+1,j}+V_{i-1,j}-4V_{i,j}}{h^2}
+    \]
+    Poisson $\nabla^2V=-\rho/\eps$ gives
+    \begin{tcolorbox}[colback=UPlight,colframe=UPred]
+      \small\[
+        V_{i,j}=\tfrac14\left(V_{i,j+1}+V_{i,j-1}+V_{i+1,j}+V_{i-1,j}\right)+\frac{h^2\rho_{i,j}}{4\eps}
+      \]
+    \end{tcolorbox}
+    \small For $\rho=0$ (Laplace): \key{each value is the mean of its 4 neighbours} --- the discrete mean-value property of harmonic functions.
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 8
+\begin{frame}{Boundary conditions and the linear system}
+  \begin{itemize}
+    \item \key{Dirichlet}: $V$ given on the border (grounded walls, conductors at fixed potential). Those nodes are \emph{never updated}. A conducting plate inside the region = a set of interior nodes frozen at its potential.
+    \item (Neumann, $\partial V/\partial n$ given, needs ``ghost'' nodes; not used here.)
+  \end{itemize}
+  \vspace{2pt}
+  The $(N-1)^2$ unknowns satisfy a \key{sparse linear system} $A\mathbf V=\mathbf b$: each row has at most 5 non-zero entries.
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \begin{block}{Why iterate?}
+      \small
+      Dense elimination costs $\mathcal O(n^3)$ and memory $\mathcal O(n^2)$ with $n=(N-1)^2$: hopeless for fine grids.
+      A relaxation sweep costs only $\mathcal O(n)$ and stores just $V$.
+    \end{block}
+    \column{0.48\textwidth}
+    \begin{block}{Honest caveat}
+      \small
+      In 2D, banded direct solvers are also feasible. Relaxation wins by simplicity, low memory, and because it generalises to nonlinear problems; ``fast methods'' (next topic) improve it further.
+    \end{block}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 9
+\begin{frame}[fragile]{Jacobi method}
+  Update \emph{all} nodes using only values from the \key{previous} sweep $k$:
+  \[
+    V_{i,j}^{(k+1)}=\tfrac14\left(V_{i,j+1}^{(k)}+V_{i,j-1}^{(k)}+V_{i+1,j}^{(k)}+V_{i-1,j}^{(k)}\right)+\frac{h^2\rho_{i,j}}{4\eps}
+  \]
+  \begin{columns}[T]
+    \column{0.5\textwidth}
+    \textbf{Pros}
+    \begin{itemize}
+      \item Order of the sweep is irrelevant.
+      \item Trivially vectorised (NumPy slices) or parallelised.
+    \end{itemize}
+    \column{0.47\textwidth}
+    \textbf{Cons}
+    \begin{itemize}
+      \item Needs two copies of $V$.
+      \item Slowest of the three: ignores the newest information.
+    \end{itemize}
+  \end{columns}
+  \begin{lstlisting}[style=py]
+def paso_jacobi(V, fijo, fuente, h):
+    Vn = V.copy()
+    Vn[1:-1,1:-1] = 0.25*(V[1:-1,2:] + V[1:-1,:-2] + V[2:,1:-1] + V[:-2,1:-1]
+                          + h*h*fuente[1:-1,1:-1])   # right side uses OLD V only
+    Vn[fijo] = V[fijo]                               # frozen nodes (plates)
+    return Vn, np.max(np.abs(Vn - V))
+  \end{lstlisting}
+\end{frame}
+
+% ------------------------------------------------------------------ 10
+\begin{frame}[fragile]{Gauss--Seidel and SOR}
+  \textbf{Gauss--Seidel:} update \emph{in place}, sweeping $i,j$ upward. Then $V_{i,j-1}$ and $V_{i-1,j}$ are already \key{new}:
+  \[
+    V_{i,j}^{GS}=\tfrac14\left(V_{i,j+1}^{old}+V_{i,j-1}^{new}+V_{i+1,j}^{old}+V_{i-1,j}^{new}\right)+\frac{h^2\rho_{i,j}}{4\eps}
+  \]
+  \textbf{Successive over-relaxation (SOR):} the GS correction is \emph{amplified} by a factor $\omega$:
+  \[
+    V_{i,j}^{new}=V_{i,j}^{old}+\omega\left(V_{i,j}^{GS}-V_{i,j}^{old}\right)=(1-\omega)V_{i,j}^{old}+\omega V_{i,j}^{GS},\qquad 0<\omega<2
+  \]
+  \begin{itemize}
+    \item $\omega=1$: Gauss--Seidel. \; $1<\omega<2$: over-relaxation. \;
+    \item Why amplify? Successive corrections of a slowly converging iteration point in the \emph{same} direction, so going further than GS saves sweeps.
+  \end{itemize}
+  \begin{lstlisting}[style=py]
+V_gs = 0.25*(V[i,j+1] + V[i,j-1] + V[i+1,j] + V[i-1,j] + h*h*fuente[i,j])
+cambio = omega*(V_gs - V[i,j]);  V[i,j] += cambio   # in-place update
+  \end{lstlisting}
+\end{frame}
+
+% ------------------------------------------------------------------ 11
+\begin{frame}{Algorithm}
+  \begin{tcolorbox}[colback=UPlight,colframe=UPred,title={Relaxation method (any variant)}]
+    \begin{enumerate}
+      \item Choose $L$, $N$, $h=L/N$; build the grid; set boundary nodes and frozen interior nodes.
+      \item Initial guess $V^{(0)}$ (zeros inside is fine).
+      \item \textbf{Repeat:} sweep over all non-frozen interior nodes with the chosen update rule; record $\Delta_k=\max|V^{(k)}-V^{(k-1)}|$.
+      \item \textbf{Stop} when $\Delta_k<\text{tol}$ (or when $k$ reaches a maximum number of iterations).
+      \item Post-process: $\mathbf E=-\nabla V$, energy, capacitance, charges\ldots
+    \end{enumerate}
+  \end{tcolorbox}
+  \small \textbf{Always} check: (a) convergence of the iteration (tol), and (b) convergence of the \emph{discretisation} (refine $h$) --- they are different errors.
+\end{frame}
+
+% ------------------------------------------------------------------ 12
+\begin{frame}{Convergence: the iteration matrix}
+  Write one sweep as $\mathbf V^{(k+1)}=M\,\mathbf V^{(k)}+\mathbf c$. The exact discrete solution satisfies $\mathbf V^*=M\mathbf V^*+\mathbf c$, so the error $\mathbf e^{(k)}=\mathbf V^{(k)}-\mathbf V^*$ obeys
+  \[
+    \mathbf e^{(k)}=M^k\,\mathbf e^{(0)}\qquad\Longrightarrow\qquad \|\mathbf e^{(k)}\|\sim\rho(M)^k
+  \]
+  where $\rho(M)=\max|\text{eigenvalue}|$ is the \key{spectral radius}.
+  \begin{itemize}
+    \item Converges for every starting guess $\iff\rho(M)<1$.
+    \item To reduce the error by a factor $10^{-p}$ we need $k\approx\dfrac{p\ln10}{-\ln\rho}$ sweeps.
+  \end{itemize}
+  \begin{tcolorbox}[colback=UPlight,colframe=UPred,title={Where the number comes from}]
+    \small
+    Not from guesswork: $\rho$ is computed analytically for the Laplace problem on the next slides.
+  \end{tcolorbox}
+\end{frame}
+
+
+
+% ------------------------------------------------------------------ 14
+\begin{frame}{Gauss--Seidel, SOR and the optimal $\omega$}
+  For this \emph{consistently ordered} matrix (Young), SOR eigenvalues $\lambda$ and Jacobi eigenvalues $\mu$ are related by
+  \[
+    (\lambda+\omega-1)^2=\omega^2\mu^2\lambda .
+  \]
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+    \begin{itemize}
+      \item $\omega=1$: $\lambda=\mu^2$, so $\boxed{\rho_{GS}=\rho_J^2}$ (half the sweeps of Jacobi).
+      \item Minimising over $\omega$ (roots become complex, $|\lambda|=\omega-1$):
+    \end{itemize}
+    \[
+      \boxed{\omega_{opt}=\frac{2}{1+\sqrt{1-\rho_J^2}}=\frac{2}{1+\sin(\pi/N)}}
+    \]
+    \[
+      \rho_{SOR}=\omega_{opt}-1\approx1-\frac{2\pi}{N}
+    \]
+    \column{0.45\textwidth}
+    \begin{tcolorbox}[colback=UPlight,colframe=UPred,title={Cost scaling}]
+      \small
+      Jacobi, GS: $\mathcal O(N^2)$ sweeps\\
+      SOR (optimal $\omega$): $\mathcal O(N)$ sweeps\\[3pt]
+      Divergence if $\omega\le0$ or $\ge2$: $\det M_\omega=(1-\omega)^n$ forces $\rho\ge|1-\omega|$.
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 15
+\begin{frame}{Stopping criterion: change $\neq$ error}
+  We stop when $\Delta_k=\max|V^{(k)}-V^{(k-1)}|<\text{tol}$. But asymptotically $\mathbf e^{(k)}\approx\rho^k\mathbf e_0$, so
+  \[
+    \Delta_k\approx(1-\rho)\,\|\mathbf e^{(k)}\|\quad\Longrightarrow\quad\|\mathbf e^{(k)}\|\approx\frac{\Delta_k}{1-\rho}
+  \]
+  \begin{itemize}
+    \item The true iteration error is \key{larger} than tol by $1/(1-\rho)$ --- the slower the method, the bigger the factor.
+    \item Jacobi, $N=30$: $1-\rho_J=0.0055$, so tol $=10^{-6}$ V means error $\approx1.8\times10^{-4}$ V.
+    \item That is still $\ll$ the discretisation error ($\approx0.7$ V in our example), so it does not spoil the result. With coarser tolerances it could.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------ 16
+\begin{frame}{Physical example 1: validation on a square box}
+  \textbf{Setup:} box of side $L=1$ m, $V=V_0=100$ V on the top side and $V=0$ on the other three; $N=30$ ($h=L/30$), tol $=10^{-6}$ V. \\
+  \textbf{Analytic solution} (separation of variables, Fourier series):
+  \[
+    V(x,y)=\frac{4V_0}{\pi}\sum_{n\ \text{odd}}\frac1n\sin\frac{n\pi x}{L}\,\frac{\sinh(n\pi y/L)}{\sinh(n\pi)}
+  \]
+  \centering
+  \includegraphics[width=0.88\linewidth]{figuras_en/fig2_validacion_laplace.png}
+  \flushleft\small Numerical and analytic potentials agree; the largest error (0.72 V) sits at the nodes next to the top corners, where the boundary data jump from 100 V to 0.
+\end{frame}
+
+% ------------------------------------------------------------------ 17
+\begin{frame}{Results: three methods, one answer}
+  \begin{columns}[T]
+    \column{0.55\textwidth}
+    \centering\small
+    \begin{tabular}{@{}lrrr@{}}
+      \toprule
+      Method & Sweeps & Theory$^{*}$ & Max err [V]\\
+      \midrule
+      Jacobi        & 2242 & 3102 & 0.718\\
+      Gauss--Seidel & 1192 & 1578 & 0.718\\
+      SOR ($\omega_{opt}=1.811$) & 107 & 88 & 0.718\\
+      \bottomrule
+    \end{tabular}\\[2pt]
+    \scriptsize $^{*}$ $1+\ln(\text{tol}/\Delta_1)/\ln\rho$, $\Delta_1$ = first-sweep change.
+    \flushleft\small
+    \begin{itemize}
+      \item Identical solution for all three: they solve the \emph{same} discrete system; only the speed differs.
+      \item Jacobi/GS $=1.9$ (theory 2). SOR is $11\times$ faster than GS.
+      \item Theory is an order-of-magnitude guide: it over-estimates Jacobi/GS (rough errors die faster than the asymptotic rate) and under-estimates SOR.
+    \end{itemize}
+    \column{0.42\textwidth}
+    \small\textbf{Discretisation error vs.\ $N$} (SOR, tol $10^{-8}$ V)\\[2pt]
+    \centering
+    \begin{tabular}{@{}rrr@{}}
+      \toprule
+      $N$ & max [V] & RMS [V]\\
+      \midrule
+      15 & 0.724 & 0.151\\
+      30 & 0.718 & 0.073\\
+      60 & 0.718 & 0.036\\
+      \bottomrule
+    \end{tabular}\\[4pt]
+    \flushleft\footnotesize
+    \begin{tcolorbox}[colback=UPlight,colframe=UPred,left=3pt,right=3pt]
+      RMS error $\propto h$, not $h^2$, and the max error does not shrink: the \key{discontinuous boundary data at the corners} are not smooth, so the $\mathcal O(h^2)$ Taylor argument fails there. Away from the corners the error is much smaller.
+    \end{tcolorbox}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------ 18
+\begin{frame}{Convergence and the optimal $\omega$}
+  \centering
+  \includegraphics[width=0.95\linewidth]{figuras_en/fig3_convergencia.png}
+  \flushleft\small
+  \textbf{Left:} the solid curves have the slopes predicted by $\rho_J$, $\rho_J^2$, $\omega_{opt}-1$ (dotted). \textbf{Right:} sweeps vs.\ $\omega$: minimum at $\omega_{opt}$ (measured $\approx1.81$: 107 sweeps; $\omega=1.95$ needs 362; $\omega=1$ needs 1192). The branch beyond $\omega_{opt}$ rises steeply: it is safer to under-shoot $\omega_{opt}$ than to overshoot.
+\end{frame}
+
+
+
+% ------------------------------------------------------------------ 22
+\begin{frame}{Practical advice and pitfalls}
+  \begin{itemize}
+    \item \textbf{Validate first} against a case with a known answer (we used the Fourier series), then change the geometry.
+    \item \textbf{Two errors}: iteration (tol) and discretisation ($h$). Refine $h$ and compare
+    \item \textbf{Sharp corners/edges} (discontinuous data, plate tips) slow the convergence in $h$.
+    \item \textbf{Choosing $\omega$}: use the formula as a start; if the geometry is irregular, test a few values and keep it slightly below the best.
+    \item \textbf{Pure Python loops are slow}: GS/SOR above take seconds for $10^4$ nodes; vectorised red--black ordering or compiled code (Numba) scales better.
+    \item Jacobi with NumPy slices is vectorised, but needs $\sim\!N^2$ sweeps.
+  \end{itemize}
+\end{frame}
+
+% ------------------------------------------------------------------ 23
+\begin{frame}{Summary}
+  \begin{tcolorbox}[colback=UPlight,colframe=UPred]
+    \begin{itemize}
+      \item Relaxation turns a BVP into a sparse algebraic system and solves it by repeated local averaging.
+      \item Five-point stencil: $V_{ij}=\tfrac14\sum_{\text{neighbours}}V+\tfrac{h^2\rho}{4\eps}$; error $\mathcal O(h^2)$.
+      \item Jacobi $\to$ Gauss--Seidel $\to$ SOR: $\rho_J=\cos\frac\pi N$, $\rho_{GS}=\rho_J^2$, $\rho_{SOR}=\omega_{opt}-1$; sweeps $\sim N^2,\,N^2/2,\,N$.
+      \item Validated against the exact solution; applied to a capacitor and to Poisson's equation.
+    \end{itemize}
+  \end{tcolorbox}
+  \small All code: \texttt{metodo\_relajacion.py}.
+\end{frame}
+
+% ------------------------------------------------------------------ 24
+\begin{frame}{References}
+  \small
+  \begin{itemize}
+    \item M.~Newman, \emph{Computational Physics}, CreateSpace (2012).
+    \item W.~H.~Press, S.~A.~Teukolsky, W.~T.~Vetterling, B.~P.~Flannery, \emph{Numerical Recipes}, Cambridge University Press (3rd ed., 2007).
+    \item R.~H.~Landau, M.~J.~P\'aez, C.~C.~Bordeianu, \emph{Computational Physics: Problem Solving with Python}, Wiley-VCH.
+    \item D.~M.~Young, \emph{Iterative Solution of Large Linear Systems}, Academic Press (1971).
+    \item D.~J.~Griffiths, \emph{Introduction to Electrodynamics}, Cambridge University Press (Laplace's equation, separation of variables).
+  \end{itemize}
+\end{frame}
+
+\end{document}

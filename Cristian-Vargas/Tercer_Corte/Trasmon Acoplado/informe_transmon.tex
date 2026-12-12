@@ -1,0 +1,399 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\IfFileExists{spanish.ldf}
+  {\usepackage[spanish,es-tabla,es-noshorthands]{babel}}
+  {\usepackage{babel}\babelprovide[import=es,main]{spanish}}
+\usepackage{lmodern,amsmath,amssymb,bm,booktabs,graphicx,float,caption}
+\usepackage[margin=2.3cm,headheight=15pt]{geometry}
+\usepackage{xcolor,fancyhdr,titlesec,listings}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{codigo/figuras/}}
+
+\definecolor{upRojo}{RGB}{165,0,33}
+\definecolor{upGris}{RGB}{90,90,95}
+\titleformat{\section}{\Large\bfseries\color{upRojo}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{upGris}}{\thesubsection}{0.8em}{}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\color{upGris}\small Universidad de Pamplona}
+\rhead{\color{upGris}\small Física Computacional II}
+\cfoot{\thepage}
+\renewcommand{\headrule}{\color{upRojo}\hrule height 1.2pt}
+\newtcolorbox{simp}[1]{breakable,colback=upRojo!4,colframe=upRojo,title={Simplificación: #1},fonttitle=\bfseries}
+\newtcolorbox{res}[1]{breakable,colback=upGris!7,colframe=upGris,title={#1},fonttitle=\bfseries}
+\lstset{language=Python,basicstyle=\ttfamily\footnotesize,keywordstyle=\color{upRojo},
+  commentstyle=\color{upGris}\itshape,frame=single,rulecolor=\color{upGris},breaklines=true,columns=fullflexible,keepspaces=true}
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\mean}[1]{\langle #1\rangle}
+\newcommand{\ec}{E_C}
+\newcommand{\ej}{E_J}
+
+\emergencystretch=2em
+\begin{document}
+\begin{titlepage}
+\centering
+{\color{upRojo}\rule{\textwidth}{2pt}}\\[0.8cm]
+{\Large\bfseries UNIVERSIDAD DE PAMPLONA}\\[0.2cm]
+{\large Facultad de Ciencias Básicas --- Programa de Física}\\[3cm]
+{\color{upRojo}\LARGE\bfseries Dinámica de un transmón acoplado\\[0.2cm] a un modo bosónico (cQED)}\\[0.8cm]
+{\large Teoría, desarrollo matemático, métodos numéricos y resultados}\\[3.5cm]
+{\large Cristian Vargas}\\[0.3cm]
+{\large Física Computacional II}\\
+\vfill
+Pamplona, diciembre de 2026\\[0.5cm]
+{\color{upRojo}\rule{\textwidth}{2pt}}
+\end{titlepage}
+\tableofcontents
+\newpage
+
+%=====================================================
+\section{Qué sistema estamos estudiando}
+Un \textbf{superconductor} es un material que, por debajo de cierta temperatura, conduce sin resistencia porque los electrones se aparean (pares de Cooper, de carga $2e$) y comparten una única fase cuántica. Una \textbf{unión Josephson} son dos superconductores separados por un aislante muy delgado: los pares la atraviesan por efecto túnel. La variable relevante es la diferencia de fase $\varphi$ entre ambos lados.
+
+El \textbf{transmón} es una unión Josephson en paralelo con un condensador grande. La \textbf{cavidad} (o resonador) es un modo del campo de microondas, que se comporta como un oscilador armónico cuyos cuantos son fotones. El estudio de su interacción se llama electrodinámica cuántica de circuitos (cQED).
+
+\subsection{De dónde sale el Hamiltoniano del transmón}
+El circuito tiene dos energías:
+\begin{itemize}
+\item \textbf{Carga del condensador.} Si han cruzado $n$ pares de Cooper y una compuerta externa induce una carga $n_g$ (en unidades de $2e$), la energía es $(2e)^2(n-n_g)^2/2C_\Sigma = 4\ec (n-n_g)^2$, con $\ec=e^2/2C_\Sigma$. El factor $4$ proviene de $(2e)^2=4e^2$.
+\item \textbf{Unión Josephson.} La relación de Josephson $I=I_c\sin\varphi$, junto con $V=(\hbar/2e)\dot\varphi$, da la energía almacenada $\int IV\,dt = -\ej\cos\varphi + \text{cte}$, con $\ej=\hbar I_c/2e$.
+\end{itemize}
+Al cuantizar, $n$ y $\varphi$ son conjugadas, $[\hat\varphi,\hat n]=i$, de modo que en la representación de fase $\hat n=-i\,d/d\varphi$ (igual que $\hat p=-i\hbar\,d/dx$). Por tanto
+\begin{equation}
+\hat H_T = 4\ec\left(-i\frac{d}{d\varphi}-n_g\right)^2-\ej\cos\varphi .
+\label{eq:HT}
+\end{equation}
+Es la misma matemática que una partícula en un anillo, con potencial $-\ej\cos\varphi$ (un péndulo cuántico) y un flujo efectivo $n_g$ que atraviesa el anillo.
+
+%=====================================================
+\section{Fase 1: espectro del transmón (problema de autovalores)}
+\subsection{La ecuación diferencial}
+Se desarrolla el cuadrado cuidando que el operador actúa sobre $\psi$:
+\begin{align*}
+\left(-i\tfrac{d}{d\varphi}-n_g\right)^2\psi
+&=\left(-i\tfrac{d}{d\varphi}-n_g\right)\left(-i\psi'-n_g\psi\right)\\
+&=-\psi''+i n_g\psi'+i n_g\psi'+n_g^2\psi=-\psi''+2in_g\psi'+n_g^2\psi .
+\end{align*}
+Multiplicando por $4\ec$ y añadiendo el potencial:
+\begin{equation}
+-4\ec\psi''+8i\ec n_g\psi'+\left(4\ec n_g^2-\ej\cos\varphi\right)\psi=E\psi,\qquad \psi(\varphi+2\pi)=\psi(\varphi).
+\label{eq:edo}
+\end{equation}
+La periodicidad se debe a que $\varphi$ y $\varphi+2\pi$ son el mismo estado físico. Con $n_g=0$ y $\varphi=2z$ se obtiene la \textbf{ecuación de Mathieu} $y''+(a-2q\cos 2z)y=0$, con $a=E/\ec$ y $q=-\ej/2\ec$. En efecto, $d^2/d\varphi^2=\tfrac14 d^2/dz^2$, así que $-\ec y''-\ej\cos(2z)\,y=Ey$.
+
+Es un problema de \textbf{autovalores}: solo ciertos valores de $E$ admiten una solución periódica no nula.
+
+\subsection{Discretización por diferencias finitas}
+Se toman $N=200$ puntos $\varphi_j=-\pi+jh$, $j=0,\dots,N-1$, con $h=2\pi/N$. El punto $\pi$ no se incluye porque es el mismo que $-\pi$. De las series de Taylor
+\[
+\psi_{j\pm1}=\psi_j\pm h\psi'_j+\tfrac{h^2}{2}\psi''_j\pm\tfrac{h^3}{6}\psi'''_j+\tfrac{h^4}{24}\psi''''_j+\cdots
+\]
+restando y sumando ambas resultan las fórmulas centradas:
+\[
+\psi'_j=\frac{\psi_{j+1}-\psi_{j-1}}{2h}-\frac{h^2}{6}\psi'''_j+\cdots,\qquad
+\psi''_j=\frac{\psi_{j+1}-2\psi_j+\psi_{j-1}}{h^2}-\frac{h^2}{12}\psi''''_j+\cdots
+\]
+\begin{simp}{truncar la serie de Taylor}
+Se desprecian los términos $O(h^2)$. Con $h=0.0314$ es $h^2\approx10^{-3}$. La consecuencia comprobable es que al duplicar $N$ el error debe dividirse por 4 (tabla~\ref{tab:conv}).
+\end{simp}
+Sustituyendo en \eqref{eq:edo} queda $\mathbf H\bm\psi=E\bm\psi$, con
+\begin{align*}
+H_{j,j}&=\frac{8\ec}{h^2}+4\ec n_g^2-\ej\cos\varphi_j, &
+H_{j,j+1}&=-\frac{4\ec}{h^2}+\frac{4i\ec n_g}{h}, &
+H_{j+1,j}&=H_{j,j+1}^{*}.
+\end{align*}
+Los índices se toman módulo $N$: así aparecen los elementos de las esquinas $H_{N-1,0}$ y $H_{0,N-1}$, que imponen la periodicidad. $\mathbf H$ es hermítica, por lo que sus autovalores son reales y puede usarse \texttt{numpy.linalg.eigvalsh} (reducción a forma tridiagonal e iteración), que los entrega ordenados.
+
+\subsection{Un problema de la discretización directa y su corrección}\label{sec:peierls}
+Para ver el error, aplíquese el esquema anterior a una onda plana $e^{ik\varphi}$ (sin potencial) y sea $q=k-n_g$:
+\[
+\frac{\lambda}{4\ec}=\frac{2-2\cos kh}{h^2}-\frac{2n_g\sin kh}{h}+n_g^2
+= q^2+h^2\Big(-\frac{q^4}{12}+\underbrace{\frac{n_g^2q^2}{2}+\frac{2n_g^3q}{3}+\frac{n_g^4}{4}}_{\text{dependencia espuria en }n_g}\Big)+O(h^4).
+\]
+En el problema exacto, $n_g$ solo puede influir a través de las condiciones de contorno; aquí aparece además una dependencia artificial. Para $\ej/\ec=50$ y $n_g=0.5$, usando $\mean{q}=0$ y $\mean{q^2}\approx\sqrt{\ej/8\ec}/2=1.25$, el término espurio vale cerca de $7\times10^{-4}\ec$. La señal física que se quiere medir es de $6\times10^{-7}\ec$: \textbf{mil veces menor}.
+
+\textbf{Solución.} Se usa la identidad
+\[
+\left(-i\tfrac{d}{d\varphi}-n_g\right)\psi=e^{in_g\varphi}\left(-i\tfrac{d}{d\varphi}\right)\left(e^{-in_g\varphi}\psi\right),
+\]
+que se verifica derivando el producto. Definiendo $\chi=e^{-in_g\varphi}\psi$, la parte cinética es $-4\ec e^{in_g\varphi}\chi''$. Al aplicar la \emph{misma} diferencia centrada a $\chi$:
+\[
+-\frac{4\ec}{h^2}\left(e^{-in_gh}\psi_{j+1}-2\psi_j+e^{in_gh}\psi_{j-1}\right),
+\]
+es decir,
+\begin{equation}
+H_{j,j}=\frac{8\ec}{h^2}-\ej\cos\varphi_j,\qquad H_{j,j+1}=-\frac{4\ec}{h^2}e^{-in_gh},\qquad H_{j+1,j}=H_{j,j+1}^*.
+\end{equation}
+Esta construcción se conoce en redes como \textbf{sustitución de Peierls}. Sigue siendo una diferencia centrada de orden $h^2$ y hermítica. Para la onda plana da $\lambda/4\ec=(2-2\cos qh)/h^2=q^2-h^2q^4/12$: depende solo de $q$ y la parte espuria desaparece. El código implementa \textbf{las dos} versiones.
+
+\subsection{Referencia independiente: base de carga}
+En la base $\ket n$ (con $\psi_n=e^{in\varphi}/\sqrt{2\pi}$) se tiene $\hat n\ket n=n\ket n$ y, como $\cos\varphi=(e^{i\varphi}+e^{-i\varphi})/2$ desplaza $n\to n\pm1$:
+\[
+H_{nn'}=4\ec(n-n_g)^2\delta_{nn'}-\frac{\ej}{2}\left(\delta_{n,n'+1}+\delta_{n,n'-1}\right).
+\]
+\begin{simp}{truncar a $|n|\le 20$}
+Los estados de baja energía tienen $\mean{n^2}$ de orden $1$; sus componentes con $|n|>20$ son despreciables. Esta matriz de $41\times41$ no usa diferencias finitas y sirve para validar.
+\end{simp}
+
+\begin{table}[H]\centering
+\caption{Error máximo en los cuatro primeros niveles (en $\ec$) frente a la base de carga.}\label{tab:conv}
+\begin{tabular}{lccc}\toprule
+$N$ & 100 & 200 & 400\\\midrule
+Ambos esquemas & $1.04\times10^{-1}$ & $2.60\times10^{-2}$ & $6.49\times10^{-3}$\\\bottomrule
+\end{tabular}
+\end{table}
+El factor 4 entre columnas confirma el orden 2. El error máximo absoluto es igual en ambos esquemas; la diferencia está en cómo ese error \emph{depende de $n_g$}.
+
+\subsection{Resultados}
+\begin{table}[H]\centering
+\caption{Niveles (en $\ec$), $\hbar\omega_{01}$ y anarmonicidad $\alpha=(E_2-E_1)-(E_1-E_0)$; esquema covariante, $N=200$.}
+\begin{tabular}{cccccccc}\toprule
+$\ej/\ec$ & $n_g$ & $E_0$ & $E_1$ & $E_2$ & $E_3$ & $\hbar\omega_{01}$ & $\alpha$\\\midrule
+1 & 0 & $-0.122$ & $3.979$ & $4.101$ & $16.003$ & $4.101$ & $-3.979$\\
+1 & 0.5 & $0.471$ & $1.467$ & $9.012$ & $9.016$ & $0.996$ & $6.549$\\
+10 & 0 & $-5.800$ & $2.098$ & $7.448$ & $16.642$ & $7.899$ & $-2.549$\\
+10 & 0.5 & $-5.790$ & $1.857$ & $9.234$ & $11.547$ & $7.648$ & $-0.271$\\
+50 & 0 & $-40.258$ & $-21.321$ & $-3.538$ & $12.961$ & $18.937$ & $-1.153$\\
+50 & 0.5 & $-40.258$ & $-21.321$ & $-3.536$ & $12.938$ & $18.937$ & $-1.152$\\\bottomrule
+\end{tabular}
+\end{table}
+Como ilustración de unidades (el enunciado no fija $\ec$): si $\ec/h=0.25$ GHz y $\ej/\ec=50$, entonces $\omega_{01}/2\pi\approx4.73$ GHz y $\alpha/h\approx-288$ MHz.
+
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{fig1_niveles.png}
+\caption{Cuatro primeros niveles frente a $n_g$. Al crecer $\ej/\ec$ las bandas se aplanan.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{fig2_anarmonicidad.png}
+\caption{$\omega_{01}$ y $\alpha$ frente a $n_g$ (cada panel tiene su propia escala).}\end{figure}
+
+\begin{table}[H]\centering
+\caption{Dispersión de carga $|E_m(0.5)-E_m(0)|$ en $\ec$ para $\ej/\ec=50$.}
+\begin{tabular}{ccccc}\toprule
+$m$ & DF covariante & DF directa & Base de carga & Koch (asintótica)\\\midrule
+0 & $5.68\times10^{-7}$ & $6.47\times10^{-4}$ & $5.62\times10^{-7}$ & $5.88\times10^{-7}$\\
+1 & $3.93\times10^{-5}$ & $1.71\times10^{-3}$ & $3.91\times10^{-5}$ & $4.71\times10^{-5}$\\
+2 & $1.22\times10^{-3}$ & $3.91\times10^{-3}$ & $1.22\times10^{-3}$ & $1.88\times10^{-3}$\\
+3 & $2.23\times10^{-2}$ & $1.89\times10^{-2}$ & $2.24\times10^{-2}$ & $5.02\times10^{-2}$\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{fig3_supresion.png}
+\caption{Izquierda: supresión exponencial de la dispersión; el esquema directo se estanca en su error de discretización. Derecha: $\alpha$ tiende lentamente a $-\ec$.}\end{figure}
+
+\subsection{Por qué ocurre: explicación analítica}
+\paragraph{Anarmonicidad.} Si $\ej\gg\ec$, la función de onda se concentra cerca de $\varphi=0$.
+\begin{simp}{expandir el coseno}
+$-\ej\cos\varphi\approx-\ej+\tfrac{\ej}{2}\varphi^2-\tfrac{\ej}{24}\varphi^4$. Sale de la serie de Taylor, y es válida porque $\mean{\varphi^2}=\sqrt{2\ec/\ej}=0.2$ rad$^2$ para $\ej/\ec=50$. Además se descarta $n_g$: puede eliminarse con la fase $e^{in_g\varphi}$, cuyo único efecto está en $\varphi=\pm\pi$, donde $\psi$ es casi nula.
+\end{simp}
+Los dos primeros términos forman un oscilador armónico con $\hbar\omega_p=\sqrt{8\ej\ec}$ y $\varphi=(2\ec/\ej)^{1/4}(\hat b+\hat b^\dagger)$. El término cuártico se trata con perturbaciones de primer orden (porque es pequeño frente a $\hbar\omega_p$), usando $\bra m(\hat b+\hat b^\dagger)^4\ket m=6m^2+6m+3$:
+\[
+E_m\approx-\ej+\sqrt{8\ej\ec}\left(m+\tfrac12\right)-\frac{\ec}{12}\left(6m^2+6m+3\right).
+\]
+De aquí $E_{01}=\hbar\omega_p-\ec$ y $E_{12}=\hbar\omega_p-2\ec$, luego
+\begin{res}{Resultado}
+$\alpha\approx-\ec,\qquad \hbar\omega_{01}\approx\sqrt{8\ej\ec}-\ec=19\,\ec$ para $\ej/\ec=50$ (numérico: $18.94\,\ec$).
+\end{res}
+El valor numérico $\alpha=-1.15\ec$ difiere un 15\,\% porque las correcciones omitidas son de orden $\sqrt{\ec/\ej}$ y decrecen despacio.
+
+\paragraph{Dispersión de carga.} El nivel solo ``percibe'' $n_g$ si la partícula atraviesa por túnel la barrera y da la vuelta al anillo, acumulando la fase $2\pi n_g$; por eso $E_m(n_g)\approx \bar E_m+A_m\cos 2\pi n_g$. La amplitud de túnel se estima con WKB (aproximación semiclásica, válida para barreras altas), despreciando $E-V_{\min}$ en el exponente:
+\[
+S=\int_0^{2\pi}\sqrt{\frac{\ej(1-\cos\varphi)}{4\ec}}\,d\varphi
+=\sqrt{\frac{\ej}{2\ec}}\int_0^{2\pi}\sin\frac{\varphi}{2}\,d\varphi=\sqrt{\frac{8\ej}{\ec}},
+\qquad A_m\propto e^{-\sqrt{8\ej/\ec}}.
+\]
+El prefactor completo es el de Koch \emph{et al.} (2007):
+\[
+\epsilon_m\simeq\ec\,\frac{2^{4m+5}}{m!}\sqrt{\frac{2}{\pi}}\left(\frac{\ej}{2\ec}\right)^{\frac m2+\frac34}e^{-\sqrt{8\ej/\ec}}
+\]
+(en valor absoluto). Es asintótica: falla para $\ej/\ec$ pequeño o $m$ alto.
+
+\begin{res}{Conclusión de la Fase 1}
+Al pasar de $\ej/\ec=1$ a $50$, la dispersión de $E_0$ cae de $0.59\,\ec$ a $5.7\times10^{-7}\ec$ (exponencialmente), mientras $|\alpha|$ se mantiene del orden de $\ec$. La relativa $|\alpha|/\omega_{01}$ es del $6\%$: suficiente para direccionar solo la transición $0\to1$. Ese compromiso es la razón de ser del transmón.
+\end{res}
+
+%=====================================================
+\section{Fase 2: dinámica transmón--cavidad (valor inicial)}
+\subsection{El Hamiltoniano de Jaynes--Cummings}
+\begin{simp}{dos niveles}
+Se conservan solo $\ket g,\ket e$. Se justifica porque la anarmonicidad separa la frecuencia $1\to2$ de la $0\to1$ (unos $288$ MHz en el ejemplo) más que el acoplamiento $g/2\pi=50$ MHz. Es solo moderadamente buena con varios fotones, pues el acoplamiento efectivo crece como $g\sqrt n$.
+\end{simp}
+\begin{simp}{aproximación de onda rotante (ya incluida en el enunciado)}
+El acoplamiento completo $(\hat a+\hat a^\dagger)(\hat\sigma_++\hat\sigma_-)$ contiene $\hat a^\dagger\hat\sigma_+$ y $\hat a\hat\sigma_-$, que en el cuadro de interacción oscilan como $e^{\pm i(\omega_r+\omega_q)t}$ (unos $10$--$11$ GHz) y se promedian a cero frente a $g=0.05$ GHz.
+\end{simp}
+\begin{equation}
+\hat H_{JC}=\hbar\omega_r\hat a^\dagger\hat a+\frac{\hbar\omega_q}{2}\hat\sigma_z+\hbar g\left(\hat a^\dagger\hat\sigma_-+\hat a\hat\sigma_+\right),
+\end{equation}
+con $\hat a\ket n=\sqrt n\ket{n-1}$, $\hat a^\dagger\ket n=\sqrt{n+1}\ket{n+1}$, $\hat\sigma_z\ket e=\ket e$, $\hat\sigma_z\ket g=-\ket g$. En adelante $\hbar=1$, el tiempo va en ns y $\omega=2\pi f$ en rad/ns.
+
+\subsection{El sistema de EDO}
+Se sustituye $\ket\Psi=\sum_n(c_{g,n}\ket{g,n}+c_{e,n}\ket{e,n})$ en $i\,\partial_t\ket\Psi=\hat H\ket\Psi$ y se proyecta sobre cada estado de la base:
+\begin{align}
+i\dot c_{g,n}&=\left(n\omega_r-\tfrac{\omega_q}{2}\right)c_{g,n}+g\sqrt n\,c_{e,n-1},\\
+i\dot c_{e,n}&=\left(n\omega_r+\tfrac{\omega_q}{2}\right)c_{e,n}+g\sqrt{n+1}\,c_{g,n+1}.
+\end{align}
+Con $N_{\max}=20$ son $2\times21=42$ ecuaciones complejas de primer orden. En el código, el espacio conjunto se construye con productos de Kronecker (\texttt{np.kron}).
+\begin{simp}{truncar el espacio de Fock}
+Para un estado coherente con $\bar n=4$ la probabilidad de Poisson en $n=20$ es $8\times10^{-9}$, y el número de excitaciones se conserva, así que la dinámica no empuja población más allá. (El único estado afectado es $\ket{e,20}$, que pierde su pareja $\ket{g,21}$.)
+\end{simp}
+\begin{simp}{marco rotante}
+El número de excitaciones $\hat N=\hat a^\dagger\hat a+\hat\sigma_+\hat\sigma_-$ conmuta con $\hat H$, porque cada término de interacción crea una excitación y destruye otra. Por tanto se puede escribir $\ket\Psi=e^{-i\omega_r(\hat a^\dagger\hat a+\hat\sigma_z/2)t}\ket{\tilde\Psi}$, con
+\[
+\hat H'=\frac{\Delta}{2}\hat\sigma_z+g(\hat a^\dagger\hat\sigma_-+\hat a\hat\sigma_+),\qquad\Delta=\omega_q-\omega_r.
+\]
+Es una transformación \textbf{exacta}. No cambia $P_e$ ni $\mean{\hat n}$ (los operadores conmutan con ella) y elimina las oscilaciones de varios GHz, lo que permite un paso de tiempo mayor. En la cavidad, la fase medida queda referida a $\omega_r$.
+\end{simp}
+
+\subsection{Runge--Kutta de cuarto orden}
+Para $\dot{\mathbf y}=\mathbf f(\mathbf y)=-i\mathbf H'\mathbf y$:
+\begin{gather*}
+\mathbf k_1=\mathbf f(\mathbf y_n),\quad\mathbf k_2=\mathbf f(\mathbf y_n+\tfrac h2\mathbf k_1),\quad\mathbf k_3=\mathbf f(\mathbf y_n+\tfrac h2\mathbf k_2),\quad\mathbf k_4=\mathbf f(\mathbf y_n+h\mathbf k_3),\\
+\mathbf y_{n+1}=\mathbf y_n+\tfrac h6(\mathbf k_1+2\mathbf k_2+2\mathbf k_3+\mathbf k_4).
+\end{gather*}
+El error local es $O(h^5)$ y el global $O(h^4)$. Para un sistema lineal equivale a $\mathbf y_{n+1}=R(-ih\mathbf H')\mathbf y_n$ con $R(z)=1+z+\frac{z^2}{2}+\frac{z^3}{6}+\frac{z^4}{24}$. Para un autovalor $E$, con $y=hE$:
+\[
+|R(-iy)|^2=1-\frac{y^6}{72}+\frac{y^8}{576}.
+\]
+Así, el método es estable si $|y|\le2\sqrt2$, y no conserva exactamente la norma: la desviación sirve como control de calidad. En el marco de laboratorio $|E|_{\max}\approx 2\pi\times 100$ rad/ns exigiría $h<4.4\times10^{-3}$ ns; en el marco rotante $|E|_{\max}$ es de pocas unidades y $h=0.01$ ns da una precisión muy alta.
+
+\begin{lstlisting}
+def rk4(f, y0, t_final, dt):
+    ...
+    for i in range(n_pasos):
+        k1 = f(y[i])
+        k2 = f(y[i] + 0.5 * h * k1)
+        k3 = f(y[i] + 0.5 * h * k2)
+        k4 = f(y[i] + h * k3)
+        y[i + 1] = y[i] + (h / 6.0) * (k1 + 2 * k2 + 2 * k3 + k4)
+\end{lstlisting}
+Como controles independientes se usan: \texttt{solve\_ivp} (DOP853, adaptativo) en el marco de laboratorio, la solución exacta por diagonalización $\ket{\Psi(t)}=\mathbf V e^{-i\mathbf Et}\mathbf V^\dagger\ket{\Psi(0)}$, y las fórmulas analíticas.
+
+\subsection{Solución analítica de referencia}
+Como $\hat N$ se conserva, $\hat H'$ se separa en bloques $2\times2$ en $\{\ket{e,n},\ket{g,n+1}\}$:
+\[
+\mathbf H_n=\begin{pmatrix}\Delta/2&g\sqrt{n+1}\\ g\sqrt{n+1}&-\Delta/2\end{pmatrix},\qquad\mathbf H_n^2=\frac{\Omega_n^2}{4}\mathbb I,\qquad\Omega_n=\sqrt{\Delta^2+4g^2(n+1)}.
+\]
+Por ser $\mathbf H_n^2$ proporcional a la identidad, la serie exponencial se suma exactamente:
+\[
+e^{-i\mathbf H_nt}=\cos\frac{\Omega_nt}{2}\,\mathbb I-\frac{2i}{\Omega_n}\sin\frac{\Omega_nt}{2}\,\mathbf H_n .
+\]
+
+\subsection{Caso 1: resonancia, oscilaciones de Rabi en el vacío}
+Con $\Delta=0$ y $\ket{\Psi(0)}=\ket{e,0}$:
+\[
+\ket{\Psi(t)}=\cos(gt)\ket{e,0}-i\sin(gt)\ket{g,1},\qquad P_e=\cos^2gt=\frac{1+\cos 2gt}{2},\qquad\mean{\hat n}=\sin^2gt.
+\]
+La probabilidad oscila con frecuencia angular $2g$, es decir $2g/2\pi=0.1$ GHz (periodo de $10$ ns).
+\begin{figure}[H]\centering\includegraphics[width=0.95\textwidth]{fig4_rabi.png}
+\caption{La excitación pasa del transmón a la cavidad y regresa; $P_e+\mean n=1$.}\end{figure}
+\begin{res}{Verificación numérica}
+Periodo medido (cruces por $P_e=1/2$): $10.000000$ ns $\Rightarrow f=0.100000$ GHz $=2g/2\pi$. Diferencias: $1.2\times10^{-11}$ con $\cos^2gt$; $7\times10^{-9}$ entre RK4 y DOP853 en laboratorio; norma conservada a $6\times10^{-14}$.
+\end{res}
+
+\subsection{Caso 2: colapso y resurgimiento}
+El estado coherente es $\ket\alpha=e^{-|\alpha|^2/2}\sum_n\frac{\alpha^n}{\sqrt{n!}}\ket n$, con $p_n=e^{-\bar n}\bar n^n/n!$ y $\bar n=|\alpha|^2=4$ (se toma $\alpha=2$ real). Aquí $\alpha$ es la amplitud coherente, no la anarmonicidad. Cada bloque oscila independientemente:
+\[
+P_e(t)=\frac12+\frac12\sum_n p_n\cos\!\left(2g\sqrt{n+1}\,t\right).
+\]
+\paragraph{Colapso.}
+\begin{simp}{linealizar la frecuencia y usar una gaussiana}
+Como $p_n$ se concentra cerca de $\bar n$, se expande $2g\sqrt{n+1}\approx2g\sqrt{\bar n+1}+g(n-\bar n)/\sqrt{\bar n+1}$ (Taylor de primer orden) y se aproxima Poisson por una gaussiana de varianza $\bar n$ (teorema del límite central). Con $\bar n=4$ es una estimación, no un resultado exacto.
+\end{simp}
+El promedio gaussiano da la envolvente $\exp\!\left[-\dfrac{\bar n\,g^2t^2}{2(\bar n+1)}\right]$, y por tanto $t_c=\sqrt{2(\bar n+1)/\bar n}/g\approx5.0$ ns. Las distintas frecuencias se desfasan e interfieren destructivamente.
+
+\paragraph{Resurgimiento.} Como las frecuencias son \emph{discretas}, vuelven a estar casi en fase cuando términos vecinos difieren en $2\pi$: $(\Omega_{n+1}-\Omega_n)t_r=2\pi$. Con $\Omega_{n+1}-\Omega_n\approx g/\sqrt{\bar n+1}$:
+\[
+t_r\approx\frac{2\pi\sqrt{\bar n+1}}{g}\approx44.7\text{ ns}.
+\]
+\begin{figure}[H]\centering\includegraphics[width=0.95\textwidth]{fig5_colapso.png}
+\caption{Colapso, resurgimiento parcial y excitación media de la cavidad.}\end{figure}
+Numéricamente $|P_e-1/2|$ no supera $0.032$ entre 12 y 25 ns (colapso) y vuelve a $0.300$ en $t=47.3$ ns (resurgimiento). Es incompleto porque las $\sqrt{n+1}$ no son equidistantes; los siguientes resurgimientos se ensanchan y se solapan. Es evidencia de que los fotones están cuantizados: un campo clásico de amplitud fija daría una oscilación de Rabi sin colapso. RK4 y la serie analítica difieren en $1.1\times10^{-9}$.
+
+\subsection{Caso 3: régimen dispersivo}
+Ahora $\omega_r/2\pi=6$ GHz y $\Delta/2\pi=-1$ GHz, con $|\Delta|/g=20$.
+\paragraph{Hamiltoniano efectivo (Schrieffer--Wolff).} Sea $V=g(X+Y)$ con $X=\hat a^\dagger\hat\sigma_-$, $Y=\hat a\hat\sigma_+$, y $S=(g/\Delta)(X-Y)$. Se comprueba que $[S,H_0]=V$, con $H_0=\omega_r\hat a^\dagger\hat a+\omega_q\hat\sigma_z/2$. Entonces
+\[
+e^{-S}(H_0+V)e^{S}=H_0+V-[S,H_0]-[S,V]+\tfrac12[S,[S,H_0]]+\cdots=H_0-\tfrac12[S,V]+\cdots
+\]
+\begin{simp}{cortar en segundo orden}
+Los términos descartados son de orden $g^3/\Delta^2$ y superiores. El parámetro pequeño es $g/\Delta=0.05$ (multiplicado por $\sqrt n$); la condición es $\bar n\ll n_{\rm crit}=\Delta^2/4g^2=100$, y aquí $\bar n=4$.
+\end{simp}
+Evaluando el conmutador sobre $\ket{e,n}$ y $\ket{g,n}$:
+\begin{equation}
+\hat H_{\rm eff}=\omega_r\hat a^\dagger\hat a+\frac{\omega_q}{2}\hat\sigma_z+\chi\left[\hat a^\dagger\hat a\,\hat\sigma_z+\frac{1+\hat\sigma_z}{2}\right],\qquad\chi=\frac{g^2}{\Delta},\quad\frac{\chi}{2\pi}=-2.5\text{ MHz}.
+\end{equation}
+La frecuencia de la cavidad es $\omega_r+\chi\sigma_z$: depende del estado del transmón.
+
+\paragraph{Evolución del estado inicial.} En el marco rotante, usando $e^{-i\theta\hat n}\ket\alpha=\ket{\alpha e^{-i\theta}}$:
+\[
+\ket{\Psi(t)}\approx\frac{1}{\sqrt2}\left[e^{i\Delta t/2}\ket g\ket{\alpha e^{i\chi t}}+e^{-i(\Delta/2+\chi)t}\ket e\ket{\alpha e^{-i\chi t}}\right].
+\]
+Las fases de la cavidad son $\phi_g=+\chi t$ y $\phi_e=-\chi t$. El estado es \textbf{entrelazado}. La separación $|\phi_e-\phi_g|=2|\chi|t$ vale $\pi$ en $t=100$ ns (estado tipo ``gato de Schrödinger'') y $2\pi$ en $200$ ns. El enunciado no da el intervalo; se eligió $[0,200]$ ns para ver el ciclo completo.
+
+\paragraph{Cómo se mide la fase.} $\mean{\hat a}_s=\bra\Psi(\ket s\bra s\otimes\hat a)\ket\Psi/P_s$, $s=g,e$, y $\phi_s=\arg\mean{\hat a}_s$ (con \texttt{np.unwrap}).
+\begin{figure}[H]\centering\includegraphics[width=0.9\textwidth]{fig6_fase.png}
+\caption{Arriba: fases condicionales. Abajo: coherencia del qubit.}\end{figure}
+\begin{figure}[H]\centering\includegraphics[width=\textwidth]{fig7_husimi.png}
+\caption{Función $Q(\beta)=\sum_{s}|\langle\beta|\varphi_s\rangle|^2/\pi$, con $\ket{\varphi_s}$ el estado condicional normalizado (suma de ambas ramas). La mancha superior corresponde a $\ket e$.}\end{figure}
+Las pendientes medidas son $-0.015444$ y $+0.015435$ rad/ns para $g$ y $e$, frente a $\mp0.015708$ rad/ns de la teoría (diferencia del $1.7\%$). Proviene de los órdenes superiores: la pendiente exacta de los niveles vestidos es $g^2/\sqrt{\Delta^2+4g^2\bar n}$, un $2\%$ menor que $g^2/|\Delta|$. La separación $\pi$ ocurre en $102.5$ ns.
+
+\paragraph{Coherencia del transmón.} Del estado anterior, usando el solapamiento de dos estados coherentes,
+\[
+|\rho_{eg}(t)|=\tfrac12\left|\langle\alpha e^{i\chi t}|\alpha e^{-i\chi t}\rangle\right|=\tfrac12 e^{-2\bar n\sin^2\chi t}.
+\]
+La simulación sigue esa forma, pero hacia $100$ ns queda en $\approx0.099$ en vez de casi cero, y tiene rizados rápidos. \textbf{No es error numérico:} el estado inicial $\ket g$, $\ket e$ no es exactamente un estado propio ``vestido''; la interacción mezcla $\ket{g,n}$ con $\ket{e,n-1}$ con amplitud $\sim g\sqrt n/\Delta\approx0.1$. Se comprobó que el residuo escala con $g/\Delta$ ($0.099\to0.050\to0.025$ al reducir $g$ a la mitad dos veces) y que desaparece (queda $<0.002$) si se parte del estado vestido $e^{S}\ket{\Psi(0)}$ y se mide en esa misma base.
+
+\begin{res}{Conclusión del caso dispersivo}
+La cavidad rota en sentidos opuestos según el estado del transmón. Medir la fase de las microondas permite leer el qubit sin intercambiar (apenas) energía con él: es la lectura dispersiva, base también del control de qubits bosónicos.
+\end{res}
+Limitación: en un transmón real, el nivel $\ket f$ modifica el valor a $\chi\simeq\dfrac{g^2}{\Delta}\dfrac{\alpha_T}{\Delta+\alpha_T}$ ($\alpha_T$: anarmonicidad). El modelo de dos niveles sobrestima $|\chi|$.
+
+%=====================================================
+\section{Extensión: decoherencia con la ecuación de Lindblad}
+Un sistema abierto no se describe con un vector sino con la matriz densidad $\hat\rho$:
+\[
+\frac{d\hat\rho}{dt}=-i[\hat H,\hat\rho]+\kappa\,\mathcal D[\hat a]\hat\rho+\gamma_1\mathcal D[\hat\sigma_-]\hat\rho,\qquad\mathcal D[L]\rho=L\rho L^\dagger-\tfrac12\{L^\dagger L,\rho\}.
+\]
+$\kappa$ es la pérdida de fotones y $\gamma_1$ la relajación $e\to g$. \textbf{El enunciado no da sus valores}; se supusieron $\kappa/2\pi=1$ MHz y $\gamma_1/2\pi=0.1$ MHz.
+
+Para programarla se agrupa $H_{\rm ef}=H-\tfrac i2\sum L^\dagger L$ (con $L$ incluyendo $\sqrt\kappa$ o $\sqrt{\gamma_1}$):
+\[
+\dot\rho=M+M^\dagger+\sum L\rho L^\dagger,\qquad M=-iH_{\rm ef}\rho,
+\]
+válido porque $\rho^\dagger=\rho$. Se integra con el mismo RK4 la matriz $42\times42$ ($1764$ componentes), con $h=0.02$ ns. El marco rotante sigue siendo válido: al rotar, $\hat a$ solo adquiere una fase, que se cancela en $\mathcal D[\hat a]$ (igual para $\hat\sigma_-$).
+\begin{figure}[H]\centering\includegraphics[width=0.88\textwidth]{fig8_lindblad.png}
+\caption{Comparación entre evolución unitaria y con disipación.}\end{figure}
+\begin{itemize}
+\item \textbf{Resonante:} la excitación pasa la mitad del tiempo en cada subsistema, así que decae a la tasa promedio $(\kappa+\gamma_1)/2$. En $t=50$ ns se espera $e^{-0.173}=0.84$; se obtiene $0.841$.
+\item \textbf{Colapso:} el resurgimiento se atenúa.
+\item \textbf{Dispersivo:} la coherencia no se recupera en $200$ ns ($0.04$ frente a $0.47$). Los fotones que escapan llevan información del estado del qubit; para dos estados coherentes separados, la coherencia se pierde a un ritmo $\approx\kappa|\alpha_e-\alpha_g|^2/2$.
+\end{itemize}
+Controles: $|{\rm Tr}\,\rho-1|<10^{-14}$; autovalor mínimo de $\rho$ compatible con cero; con $g=0$ se reproducen $P_e=e^{-\gamma_1t}$ y $\mean n=\bar n e^{-\kappa t}$ (errores $3\times10^{-15}$ y $3\times10^{-8}$).
+
+%=====================================================
+\section{Organización del código y cómo ejecutarlo}
+\begin{center}
+\begin{tabular}{ll}\toprule
+\texttt{codigo/comun.py} & operadores, estados, RK4 y utilidades\\
+\texttt{codigo/fase1\_espectro.py} & autovalores, dispersión y anarmonicidad (figs. 1--3)\\
+\texttt{codigo/fase2\_resonante.py} & oscilaciones de Rabi (fig. 4)\\
+\texttt{codigo/fase2\_colapso.py} & colapso y resurgimiento (fig. 5)\\
+\texttt{codigo/fase2\_dispersivo.py} & fases condicionales (figs. 6 y 7)\\
+\texttt{codigo/extra\_lindblad.py} & ecuación maestra (fig. 8)\\\bottomrule
+\end{tabular}
+\end{center}
+Requiere \texttt{numpy}, \texttt{scipy} y \texttt{matplotlib}. Cada script (excepto \texttt{comun.py}) se ejecuta por separado desde PyCharm; las figuras se guardan en \texttt{codigo/figuras}.
+
+\section{Conclusiones}
+\begin{enumerate}
+\item El problema estacionario es un problema matricial de autovalores; el temporal, un sistema lineal de EDO de valor inicial.
+\item La forma de discretizar importa: el esquema directo no permite observar la supresión exponencial; el covariante sí, y coincide con la base de carga.
+\item En $\ej/\ec=50$ la sensibilidad a la carga casi desaparece y $\alpha$ sigue siendo finita ($-1.15\ec$).
+\item Se reprodujeron las oscilaciones de Rabi a frecuencia $2g$, el colapso y resurgimiento, y el desplazamiento dispersivo $\pm\chi$.
+\item La disipación destruye sobre todo las coherencias entre estados macroscópicamente distintos.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\bibitem{koch} J. Koch \emph{et al.}, ``Charge-insensitive qubit design derived from the Cooper pair box'', \emph{Phys. Rev. A} \textbf{76}, 042319 (2007).
+\bibitem{blais} A. Blais, A. L. Grimsmo, S. M. Girvin y A. Wallraff, ``Circuit quantum electrodynamics'', \emph{Rev. Mod. Phys.} \textbf{93}, 025005 (2021).
+\bibitem{gk} C. Gerry y P. Knight, \emph{Introductory Quantum Optics}, Cambridge University Press (2005).
+\end{thebibliography}
+\end{document}
